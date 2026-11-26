@@ -19,6 +19,7 @@ so all you need is CMake, a C++ compiler and OpenSSL (for the HTTPS calls to Goo
 | `src/Accounts.cpp` | Guest and Google sign-in, sessions |
 | `src/GoogleAuth.cpp` | The calls to Google: the sign-in page's address, trading the code for the account |
 | `src/Content.cpp` | The live config: loaded from the database, seeded from `content/game_config.json` |
+| `src/Experiments.cpp` | A/B test validation and per-variant reports |
 | `src/Storage.cpp` | SQLite tables and their migrations |
 | `src/Model.h` | C++ copies of the client's `GameConfig`, `GameState` and `RunResult` |
 | `content/game_config.json` | The config a new database starts with |
@@ -97,12 +98,29 @@ The config lives in the database, not in a file the server reads at startup. `GE
 one with a `version`, and the dev API changes it without a restart:
 
 - every change is checked as a whole (ids unique, every quest and resource id it mentions exists, the gear the
-  game needs is there, the daily track has at least one day) and refused with `invalid_config` and the reason
-  if anything is off; the config in use stays as it was;
+  game needs is there, the daily track has at least one day, plus every combination of experiment variants) and
+  refused with `invalid_config` and the reason if anything is off; the config in use stays as it was;
 - each accepted change bumps `version`;
 - players pick up changes on their next request: a quest with `"autoStart": true` opens for everyone who hasn't
   done it, and a deleted quest disappears from players' open quests. The client reads the config once at startup,
   so it shows a change after a restart.
+
+**Feature flags** (`features` in the config: `school`, `home`, `dailyRewards`; missing = `true`) turn whole systems
+on or off without a client update. When a flag is `false`, the server refuses its actions with `403 feature_off`
+(and the school stops accruing unpaid time), and the client hides its UI.
+
+**A/B tests (`experiments`)** let you test config changes on a split of players:
+
+- Each experiment has an `id` (letters, digits, `-`, `_`, up to 64 chars) and at least two `variants`, each with
+  `id`, `weight` (0–1,000,000, at least one variant > 0) and `config` (an RFC 7386 JSON merge-patch applied on top
+  of the base config: objects merge, arrays and primitives replace).
+- Up to 64 combinations across running experiments; every combination is built and validated when the config changes.
+- New players and existing players on their next request are enrolled randomly by weight into any experiment they
+  aren't in yet (or whose variant disappeared). `GET /config` with `Authorization: Bearer <sessionToken>` returns
+  the config with that player's variants applied (and `experiments` stripped); without a session it returns the base
+  config.
+- Ending an experiment (`DELETE /dev/config/experiments/{id}`) puts everyone back on the base config, while players'
+  profiles keep their assigned `experiments` so `GET /dev/experiments/{id}` reports still work.
 
 Import `CatchFish.postman_collection.json` into Postman, then set the collection variables `baseUrl` and `devKey`.
 "Create guest" and "Sign in as guest" store the session for the player requests.
@@ -236,7 +254,7 @@ Everything except `/config`, `/time`, `/auth/guest…` and `/auth/google…` nee
 
 | Method | Path | Body | Returns |
 |-|-|-|-|
-| `GET` | `/config` | | `GameConfig` with `version` |
+| `GET` | `/config` | | `GameConfig` with `version` (with a session, the player's experiment variants applied; without one, the base config) |
 | `GET` | `/time` | | `{ "now": time }` |
 | `POST` | `/auth/guest` | | `{ "guestSecret", "playerId", "sessionToken", "expiresAt" }`: a new player |
 | `POST` | `/auth/guest/login` | `{ "guestSecret": string }` | `{ "playerId", "sessionToken", "expiresAt" }` |
@@ -266,8 +284,14 @@ Dev API, every request with the header `X-Dev-Key: <key>`:
 | `PUT` | `/dev/config/daily` | `{ "utcOffsetHours", "days": [ { resourceId: amount } ] }` | Replaces the daily track |
 | `PUT` | `/dev/config/quests/{id}` | a quest (its `id` comes from the path) | Adds the quest or replaces it |
 | `DELETE` | `/dev/config/quests/{id}` | | Removes it; refused while another quest or `startingQuests` points at it |
+| `PATCH` | `/dev/config/features` | `{ "school"?: bool, "home"?: bool, "dailyRewards"?: bool }` | Merge-patches feature flags without touching the rest |
+| `PUT` | `/dev/config/experiments/{id}` | `{ "variants": [ { "id", "weight", "config" } ] }` | Adds or replaces an experiment (id comes from the path) |
+| `DELETE` | `/dev/config/experiments/{id}` | | Ends the experiment; players keep their variant for reports |
+| `GET` | `/dev/experiments` | | Reports for every running experiment (players, runs, quests, currencies, day-1 retention) |
+| `GET` | `/dev/experiments/{id}` | | Report for one experiment (also works after it has ended) |
 | `GET` | `/dev/players?limit=50` | | Recently active players: id, dates, runs, `dr` |
 | `GET` | `/dev/players/{id}` | | Their `GameState` |
+| `PUT` | `/dev/players/{id}/experiments/{id}` | `{ "variant": string }` | Puts a player in a specific variant (takes effect on next `/config` fetch) |
 | `PUT` | `/dev/players/{id}` | a `GameState` | Replaces it: GET, edit, PUT back |
 
 The config changes answer with the new config. Errors come back as `{ "error": code, "message": text }`:
@@ -286,6 +310,7 @@ The config changes answer with the new config. Errors come back as `{ "error": c
 | 409 | `identity_taken` | The Google account belongs to another player; `message` is its email |
 | 503 | `google_off` | The server has no Google client configured |
 | 403 | `forbidden` | Wrong or missing `X-Dev-Key` |
+| 403 | `feature_off` | That system (`school`, `home`, `dailyRewards`) is turned off in `features` |
 | 404 | `not_found` | Unknown path, player or quest; or the dev API is off |
 | 409 | `gear_maxed` | The gear is already at its max level |
 | 409 | `not_enough_resources` | The price or the quest's requirements aren't covered |

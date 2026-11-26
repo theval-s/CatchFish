@@ -24,6 +24,10 @@
     {
       "key": "playerId",
       "value": "1"
+    },
+    {
+      "key": "experimentId",
+      "value": "double_fish_value"
     }
   ],
   "item": [
@@ -49,6 +53,15 @@
             "auth": {
               "type": "noauth"
             }
+          }
+        },
+        {
+          "name": "Config (signed in)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/config",
+            "description": "Returns the config with this player's experiment variants applied."
           }
         },
         {
@@ -554,6 +567,77 @@
           }
         },
         {
+          "name": "Patch feature flags",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/config/features",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school\": true,\n  \"home\": true,\n  \"dailyRewards\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Changes only the flags included in the body."
+          }
+        },
+        {
+          "name": "Add or replace experiment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/config/experiments/{{experimentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variants\": [\n    {\n      \"id\": \"control\",\n      \"weight\": 50,\n      \"config\": {}\n    },\n    {\n      \"id\": \"test\",\n      \"weight\": 50,\n      \"config\": {\n        \"energy\": {\n          \"max\": 10\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The experiment id comes from the path. Players already in it keep their variant if it still exists."
+          }
+        },
+        {
+          "name": "Delete experiment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/dev/config/experiments/{{experimentId}}",
+            "description": "Ends the experiment; players keep their assigned variant in their profile so its report still works."
+          }
+        },
+        {
+          "name": "List experiment reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dev/experiments"
+          }
+        },
+        {
+          "name": "Get experiment report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dev/experiments/{{experimentId}}"
+          }
+        },
+        {
           "name": "List players",
           "request": {
             "method": "GET",
@@ -567,6 +651,29 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/dev/players/{{playerId}}"
+          }
+        },
+        {
+          "name": "Set player experiment variant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/dev/players/{{playerId}}/experiments/{{experimentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variant\": \"test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Forces a player into a specific variant of a running experiment."
           }
         },
         {

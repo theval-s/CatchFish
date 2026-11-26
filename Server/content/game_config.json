@@ -1,4 +1,6 @@
 {
+  "features": { "school": true, "home": true, "dailyRewards": true },
+  "experiments": [],
   "fish": [
     { "id": "f1",  "name": "Tin Minnow",       "value": 2,   "minDepth": 0,   "maxDepth": 80,  "swimSpeed": 1.2,  "size": 0.6,  "spawnWeight": 10,  "isCollectible": false },
     { "id": "f2",  "name": "Brick Bream",      "value": 6,   "minDepth": 15,  "maxDepth": 160, "swimSpeed": 0.65, "size": 0.9,  "spawnWeight": 6,   "isCollectible": false },

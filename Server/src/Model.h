@@ -97,8 +97,18 @@ struct HomeObjectData
     std::vector<HomeLevelData> levels;
 };
 
+/// Switches for whole systems, so one can be turned off without a client update. A system that's off
+/// refuses its actions (feature_off) and the client hides it. Missing from the config = on.
+struct FeatureFlags
+{
+    bool school = true;
+    bool home = true;
+    bool dailyRewards = true;
+};
+
 struct GameConfig
 {
+    FeatureFlags features;
     std::vector<FishType> fish;
     std::vector<QuestData> quests;
     std::vector<int> startingQuests;
@@ -121,7 +131,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SchoolClassData, id, tutorCost, 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SchoolConfig, offlineCapMinutes, classes)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HomeLevelData, requiredProgressSteps, progressCost, prerequisiteQuests)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HomeObjectData, id, levels)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GameConfig, fish, quests, startingQuests, gear, dailyRewards, energy, school,
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(FeatureFlags, school, home, dailyRewards)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GameConfig, features, fish, quests, startingQuests, gear, dailyRewards, energy, school,
     home, lrPerGem)
 
 // ---------- Profile: the server owns it, so every field is here ----------
@@ -200,6 +211,8 @@ struct GameState
     SchoolState school;
     // Object id → state; untouched objects aren't here.
     std::map<std::string, HomeObjectState> home;
+    // Experiment id → the variant this player is in. Kept after an experiment ends, for its report.
+    std::map<std::string, std::string> experiments;
     std::optional<ActiveRunState> activeRun;
     std::string savedAt;
 };
@@ -225,6 +238,7 @@ inline void to_json(nlohmann::json& json, const GameState& state)
         {"energy", state.energy},
         {"school", state.school},
         {"home", state.home},
+        {"experiments", state.experiments},
         {"activeRun", state.activeRun ? nlohmann::json(*state.activeRun) : nlohmann::json(nullptr)},
         {"savedAt", state.savedAt},
     };
@@ -239,6 +253,7 @@ inline void from_json(const nlohmann::json& json, GameState& state)
     state.energy = json.value("energy", EnergyState{});
     state.school = json.value("school", SchoolState{});
     state.home = json.value("home", std::map<std::string, HomeObjectState>{});
+    state.experiments = json.value("experiments", std::map<std::string, std::string>{});
     state.savedAt = json.value("savedAt", "");
 
     const auto run = json.find("activeRun");

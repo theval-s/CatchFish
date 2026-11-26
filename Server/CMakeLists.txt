@@ -48,6 +48,7 @@ add_executable(catchfish-server
     src/Accounts.cpp
     src/Content.cpp
     src/DevApi.cpp
+    src/Experiments.cpp
     src/GameApi.cpp
     src/GameRules.cpp
     src/GoogleAuth.cpp

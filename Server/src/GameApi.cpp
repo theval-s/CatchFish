@@ -14,6 +14,26 @@ namespace
 
     using Change = std::function<void(GameState&, const json& body, const GameRules&, Clock::time_point now)>;
 
+    struct Player
+    {
+        std::int64_t id;
+        GameState state;
+    };
+
+    // The session's player, in every running experiment. Call it holding app.lock.
+    Player SignedInPlayer(App& app, const std::string& token, Clock::time_point now, bool& enrolled)
+    {
+        const auto playerId = app.accounts.Authenticate(token, now);
+        auto state = app.storage.LoadProfile(playerId);
+        if (!state)
+        {
+            throw ApiError(401, "unauthorized", "this session's player is gone");
+        }
+
+        enrolled = app.content.Enroll(*state);
+        return {playerId, std::move(*state)};
+    }
+
     std::string HtmlEscape(const std::string& text)
     {
         std::string escaped;
@@ -59,37 +79,55 @@ void AddGameRoutes(httplib::Server& server, App& app)
                 const auto now = Clock::now();
 
                 std::lock_guard<std::mutex> lock(app.lock);
-                const auto playerId = app.accounts.Authenticate(token, now);
-                auto state = app.storage.LoadProfile(playerId);
-                if (!state)
-                {
-                    throw ApiError(401, "unauthorized", "this session's player is gone");
-                }
+                auto enrolled = false;
+                auto [playerId, state] = SignedInPlayer(app, token, now, enrolled);
 
-                const auto& rules = app.content.Rules();
-                const auto refreshed = rules.Refresh(*state, now);
+                // The player's experiment variants decide which version of the rules they play by.
+                const auto& rules = app.content.RulesFor(state);
+                const auto refreshed = rules.Refresh(state, now);
                 if (change)
                 {
-                    change(*state, body, rules, now);
+                    change(state, body, rules, now);
                 }
 
-                if (change || refreshed)
+                if (change || refreshed || enrolled)
                 {
-                    state->savedAt = FormatTime(now);
-                    app.storage.SaveProfile(playerId, *state);
+                    state.savedAt = FormatTime(now);
+                    app.storage.SaveProfile(playerId, state);
                 }
 
-                SendJson(response, *state);
+                SendJson(response, state);
             });
         };
     };
 
     // ---------- Config and time: no session needed ----------
 
-    server.Get("/config", [&app](const httplib::Request&, httplib::Response& response)
+    // With a session, the config with the player's experiment variants applied.
+    server.Get("/config", [&app](const httplib::Request& request, httplib::Response& response)
     {
-        std::lock_guard<std::mutex> lock(app.lock);
-        SendJson(response, app.content.Json());
+        Respond(response, [&]
+        {
+            if (!request.has_header("Authorization"))
+            {
+                std::lock_guard<std::mutex> lock(app.lock);
+                SendJson(response, app.content.BaseJson());
+                return;
+            }
+
+            const auto token = BearerToken(request);
+            const auto now = Clock::now();
+            std::lock_guard<std::mutex> lock(app.lock);
+            auto enrolled = false;
+            auto [playerId, state] = SignedInPlayer(app, token, now, enrolled);
+            if (enrolled)
+            {
+                state.savedAt = FormatTime(now);
+                app.storage.SaveProfile(playerId, state);
+            }
+
+            SendJson(response, app.content.PlayerJson(state));
+        });
     });
 
     server.Get("/time", [](const httplib::Request&, httplib::Response& response)
@@ -105,7 +143,7 @@ void AddGameRoutes(httplib::Server& server, App& app)
         {
             const auto now = Clock::now();
             std::lock_guard<std::mutex> lock(app.lock);
-            const auto guest = app.accounts.CreateGuest(app.content.Rules().CreateProfile(now), now);
+            const auto guest = app.accounts.CreateGuest(app.content.CreateProfile(now), now);
 
             auto body = SessionJson(guest.session);
             body["guestSecret"] = guest.guestSecret;
@@ -181,7 +219,7 @@ void AddGameRoutes(httplib::Server& server, App& app)
 
             std::lock_guard<std::mutex> lock(app.lock);
             const auto done = app.accounts.CompleteGoogle(login, account.subject, account.email,
-                app.content.Rules().CreateProfile(now), now);
+                app.content.CreateProfile(now), now);
             if (done.status == "failed")
             {
                 SendPage(response, 400, "Not signed in", done.error + ". Go back to CatchFish.");

@@ -153,6 +153,14 @@ namespace
     {
         throw ApiError(400, "invalid_config", message);
     }
+
+    void RequireFeature(bool on, const std::string& name)
+    {
+        if (!on)
+        {
+            throw ApiError(403, "feature_off", name + " is turned off");
+        }
+    }
 }
 
 GameRules::GameRules(GameConfig config)
@@ -210,6 +218,13 @@ bool GameRules::SettleSchool(GameState& state, Clock::time_point now) const
         return false;
     }
 
+    // A school that's turned off doesn't work: the time passes unpaid.
+    if (!_config.features.school)
+    {
+        school.lastTransactionAt = FormatTime(now);
+        return true;
+    }
+
     long long launderRate = 0;
     long long repRate = 0;
     for (const auto& data : _config.school.classes)
@@ -236,6 +251,7 @@ bool GameRules::SettleSchool(GameState& state, Clock::time_point now) const
 
 void GameRules::HireTutor(GameState& state, const std::string& classId) const
 {
+    RequireFeature(_config.features.school, "school");
     const auto& data = GetClass(classId);
     auto& schoolClass = state.school.classes[classId];
     if (schoolClass.hasTutor)
@@ -249,6 +265,7 @@ void GameRules::HireTutor(GameState& state, const std::string& classId) const
 
 void GameRules::AddStudent(GameState& state, const std::string& classId) const
 {
+    RequireFeature(_config.features.school, "school");
     const auto& data = GetClass(classId);
     auto& schoolClass = state.school.classes[classId];
     if (!schoolClass.hasTutor)
@@ -324,6 +341,7 @@ void GameRules::RefillEnergy(GameState& state, Clock::time_point now) const
 
 void GameRules::ClaimDailyReward(GameState& state, Clock::time_point now) const
 {
+    RequireFeature(_config.features.dailyRewards, "dailyRewards");
     const auto& track = _config.dailyRewards;
     auto& daily = state.daily;
     const auto today = DayNumber(now, track.utcOffsetHours);
@@ -390,6 +408,7 @@ void GameRules::CompleteQuest(GameState& state, int questId) const
 
 void GameRules::UpgradeHome(GameState& state, const std::string& objectId, bool useGems) const
 {
+    RequireFeature(_config.features.home, "home");
     const auto& data = GetHomeObject(objectId);
     auto& object = state.home[objectId];
     if (object.level >= static_cast<int>(data.levels.size()) - 1)
@@ -425,6 +444,7 @@ void GameRules::UpgradeHome(GameState& state, const std::string& objectId, bool 
 
 void GameRules::LevelUpHome(GameState& state, const std::string& objectId) const
 {
+    RequireFeature(_config.features.home, "home");
     const auto& data = GetHomeObject(objectId);
     auto& object = state.home[objectId];
     if (object.level >= static_cast<int>(data.levels.size()) - 1)
