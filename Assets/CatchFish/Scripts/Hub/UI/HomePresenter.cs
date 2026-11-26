@@ -11,21 +11,31 @@ public class HomePresenter : IStartable, IDisposable
     private readonly HomeService _home;
     private readonly ResourceService _resources;
     private readonly FishingService _fishing;
+    private readonly ConfigService _config;
     private readonly Dictionary<HomeObjectData, HomeObjectButtonView> _items = new Dictionary<HomeObjectData, HomeObjectButtonView>();
     private HomeObjectData _selected;
 
     public HomePresenter(HomeView view, HomeObjectView popup, HomeService home, ResourceService resources,
-        FishingService fishing)
+        FishingService fishing, ConfigService config)
     {
         _fishing = fishing;
         _view = view;
         _popup = popup;
         _home = home;
         _resources = resources;
+        _config = config;
     }
 
     public void Start()
     {
+        if (!_config.IsHomeEnabled)
+        {
+            _view.SetVisible(false);
+            _popup.Close();
+            return;
+        }
+
+        _view.SetVisible(true);
         foreach (var data in _home.Objects)
         {
             var item = _view.AddObject(data.Id);

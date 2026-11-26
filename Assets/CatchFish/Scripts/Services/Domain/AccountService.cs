@@ -22,15 +22,17 @@ public class AccountService
     private const int MaxPolls = 300;
 
     private readonly IApiClient _api;
+    private readonly ConfigService _config;
     private readonly ProfileSyncService _profile;
     private readonly BrowserService _browser;
     private CancellationTokenSource _polling;
     private string _loginId;
     private string _loginSecret;
 
-    public AccountService(IApiClient api, ProfileSyncService profile, BrowserService browser)
+    public AccountService(IApiClient api, ConfigService config, ProfileSyncService profile, BrowserService browser)
     {
         _api = api;
+        _config = config;
         _profile = profile;
         _browser = browser;
     }
@@ -164,9 +166,14 @@ public class AccountService
         GoogleEmail = result.Email;
         ConflictEmail = null;
         SetState(GoogleSignInState.Idle);
-        if (result.SwitchedPlayer && await _profile.TryRefreshAsync())
+        if (result.SwitchedPlayer)
         {
-            PlayerSwitched?.Invoke();
+            // The new player may belong to different experiment variants.
+            await _config.LoadAsync();
+            if (await _profile.TryRefreshAsync())
+            {
+                PlayerSwitched?.Invoke();
+            }
         }
     }
 

@@ -23,6 +23,7 @@ public class HubMenuView : MonoBehaviour
     [SerializeField] private Button tackleButton;
 
     private bool _firstRunMode;
+    private bool _schoolVisible = true;
     private Vector3 _goFishingScale;
 
     public event Action GoFishingClicked;
@@ -53,6 +54,16 @@ public class HubMenuView : MonoBehaviour
         ShowHome();
     }
 
+    public void SetSchoolVisible(bool visible)
+    {
+        _schoolVisible = visible;
+        schoolTabButton.gameObject.SetActive(visible);
+        if (!visible && schoolPanel.activeSelf)
+        {
+            ShowHome();
+        }
+    }
+
     public void SetQuestsBadge(bool visible) => questsBadge.SetActive(visible);
 
     // Button OnClick methods below.
@@ -63,7 +74,13 @@ public class HubMenuView : MonoBehaviour
 
     public void ShowQuests() => ShowTab(questsPanel);
 
-    public void ShowSchool() => ShowTab(schoolPanel);
+    public void ShowSchool()
+    {
+        if (_schoolVisible)
+        {
+            ShowTab(schoolPanel);
+        }
+    }
 
     public void OpenTackle() => tacklePanel.SetActive(true);
 

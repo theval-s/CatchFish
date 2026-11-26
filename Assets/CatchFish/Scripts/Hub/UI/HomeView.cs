@@ -7,6 +7,8 @@ public class HomeView : MonoBehaviour
     [SerializeField] private Transform itemContainer;
     [SerializeField] private HomeSkinCatalog skins;
 
+    public void SetVisible(bool visible) => gameObject.SetActive(visible);
+
     public HomeObjectButtonView AddObject(string objectId)
     {
         var item = Instantiate(itemPrefab, itemContainer);

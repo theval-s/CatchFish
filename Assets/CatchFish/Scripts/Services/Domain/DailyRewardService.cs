@@ -34,7 +34,7 @@ public class DailyRewardService
     public int NextDay => Track.Days.Count == 0 ? 0 : Math.Max(Daily.NextDay, 0) % Track.Days.Count;
 
     /// <summary>Once per server calendar day.</summary>
-    public bool CanClaim => Track.Days.Count > 0 && Today > Daily.LastClaimDay;
+    public bool CanClaim => _config.IsDailyRewardsEnabled && Track.Days.Count > 0 && Today > Daily.LastClaimDay;
 
     /// <summary>Until the server's next calendar day starts, when a claimed reward's next one opens.</summary>
     public TimeSpan UntilNextDay => DayStartUtc(Today + 1) - _time.Now;

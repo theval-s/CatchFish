@@ -4508,6 +4508,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DailyRewardView
   popup: {fileID: 1442230266}
+  openButton: {fileID: 1918018515}
   badge: {fileID: 2086308678}
   dayPrefab: {fileID: 7360323302048341179, guid: 8cee7f6f346194fe0bd8396fb29a9c23, type: 3}
   dayContainer: {fileID: 13746173}

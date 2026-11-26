@@ -58,7 +58,8 @@ public class HomeService
         .Where(quest => quest != null)
         .ToList();
 
-    public bool CanLevelUp(HomeObjectData data) => !IsMaxed(data) && StepsDone(data) && MissingQuests(data).Count == 0;
+    public bool CanLevelUp(HomeObjectData data) =>
+        _config.IsHomeEnabled && !IsMaxed(data) && StepsDone(data) && MissingQuests(data).Count == 0;
 
     public Task<bool> TryUpgradeAsync(HomeObjectData data, bool useGems) =>
         TryApplyAsync(useGems ? CanUpgradeWithGems(data) : CanUpgrade(data), () => _api.UpgradeHomeAsync(data.Id, useGems));
@@ -66,7 +67,7 @@ public class HomeService
     public Task<bool> TryLevelUpAsync(HomeObjectData data) =>
         TryApplyAsync(CanLevelUp(data), () => _api.LevelUpHomeAsync(data.Id));
 
-    private bool CanBuyStep(HomeObjectData data) => !IsMaxed(data) && !StepsDone(data);
+    private bool CanBuyStep(HomeObjectData data) => _config.IsHomeEnabled && !IsMaxed(data) && !StepsDone(data);
 
     private async Task<bool> TryApplyAsync(bool allowed, Func<Task<GameState>> request)
     {

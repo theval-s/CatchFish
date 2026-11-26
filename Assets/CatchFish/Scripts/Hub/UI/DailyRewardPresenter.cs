@@ -26,6 +26,13 @@ public class DailyRewardPresenter : IStartable, ITickable, IDisposable
 
     public void Start()
     {
+        if (!_config.IsDailyRewardsEnabled)
+        {
+            _view.SetVisible(false);
+            return;
+        }
+
+        _view.SetVisible(true);
         _view.ClaimClicked += OnClaim;
         _daily.Changed += Refresh;
         Refresh();
@@ -47,6 +54,11 @@ public class DailyRewardPresenter : IStartable, ITickable, IDisposable
     // The countdown changes every second, and a new day can open a reward while the hub is open.
     public void Tick()
     {
+        if (!_config.IsDailyRewardsEnabled)
+        {
+            return;
+        }
+
         if (_daily.CanClaim != _shownCanClaim)
         {
             Refresh();

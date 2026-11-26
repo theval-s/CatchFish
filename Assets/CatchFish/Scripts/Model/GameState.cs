@@ -17,6 +17,9 @@ public class GameState
     /// <summary>Home object id → its level; untouched objects aren't here.</summary>
     public Dictionary<string, HomeObjectState> Home { get; set; } = new Dictionary<string, HomeObjectState>();
 
+    /// <summary>Experiment id → the variant this player is in.</summary>
+    public Dictionary<string, string> Experiments { get; set; } = new Dictionary<string, string>();
+
     /// <summary>The fishing run the backend expects results for, or null.</summary>
     public ActiveRunState ActiveRun { get; set; }
 

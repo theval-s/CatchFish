@@ -10,6 +10,7 @@ public class GameConfig
     /// <summary>Goes up with every change made through the dev API.</summary>
     public int Version { get; set; }
 
+    public FeatureFlags Features { get; set; } = new FeatureFlags();
     public List<FishType> Fish { get; set; } = new List<FishType>();
     public List<QuestData> Quests { get; set; } = new List<QuestData>();
     public List<int> StartingQuests { get; set; } = new List<int>();
@@ -24,6 +25,14 @@ public class GameConfig
 
     /// <summary>Shown in the hub before the first run.</summary>
     public List<DialogLine> IntroDialog { get; set; } = new List<DialogLine>();
+}
+
+/// <summary>Switches for whole systems so one can be turned off from the server without a client update.</summary>
+public class FeatureFlags
+{
+    public bool School { get; set; } = true;
+    public bool Home { get; set; } = true;
+    public bool DailyRewards { get; set; } = true;
 }
 
 /// <summary>One line of a story dialog; an empty speaker is the narrator.</summary>

@@ -28,6 +28,11 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
 
     public void Start()
     {
+        if (!_config.IsSchoolEnabled)
+        {
+            return;
+        }
+
         _view.Opened += OnOpened;
         _school.Changed += Refresh;
         _resources.Changed += Refresh;
@@ -44,6 +49,11 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
 
     public void Tick()
     {
+        if (!_config.IsSchoolEnabled)
+        {
+            return;
+        }
+
         if (_school.IsWorking && _time.Now >= _nextRefresh)
         {
             FetchPayout();

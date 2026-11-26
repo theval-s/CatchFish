@@ -83,8 +83,7 @@ public class HttpApiClient : IApiClient
 
     public Task<AccountInfo> GetAccountAsync() => SendSignedInAsync<AccountInfo>("GET", "/account");
 
-    public async Task<GameConfig> LoadConfigAsync() =>
-        Json.Deserialize<GameConfig>(await SendAsync("GET", "/config", null, null));
+    public Task<GameConfig> LoadConfigAsync() => SendSignedInAsync<GameConfig>("GET", "/config");
 
     public Task<GameState> LoadProfileAsync() => SendSignedInAsync<GameState>("GET", "/profile");
 

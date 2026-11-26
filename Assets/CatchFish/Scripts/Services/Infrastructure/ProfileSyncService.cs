@@ -39,6 +39,11 @@ public class ProfileSyncService
         {
             State = await request;
         }
+        catch (ApiException e) when (e.Code == ApiException.FeatureOff)
+        {
+            Debug.LogWarning($"Feature disabled on server: {e.Detail}");
+            return false;
+        }
         catch (ApiException e)
         {
             // TODO: tell the player when the server can't be reached

@@ -10,6 +10,7 @@ using UnityEngine.UI;
 public class DailyRewardView : MonoBehaviour
 {
     [SerializeField] private GameObject popup;
+    [SerializeField] private GameObject openButton;
     [SerializeField] private GameObject badge;
     [SerializeField] private DailyRewardDayView dayPrefab;
     [SerializeField] private Transform dayContainer;
@@ -19,6 +20,20 @@ public class DailyRewardView : MonoBehaviour
     public event Action ClaimClicked;
 
     private void Awake() => Close();
+
+    public void SetVisible(bool visible)
+    {
+        if (openButton != null)
+        {
+            openButton.SetActive(visible);
+        }
+
+        if (!visible)
+        {
+            badge.SetActive(false);
+            Close();
+        }
+    }
 
     public void ClearDays()
     {

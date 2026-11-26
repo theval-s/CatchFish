@@ -8,23 +8,26 @@ public class HubMenuPresenter : IStartable, IDisposable
     private readonly FishingService _fishing;
     private readonly QuestService _quests;
     private readonly EnergyService _energy;
+    private readonly ConfigService _config;
     private readonly EnergyView _energyView;
     private readonly SceneLoader _scenes;
     private bool _starting;
 
     public HubMenuPresenter(HubMenuView view, FishingService fishing, QuestService quests, EnergyService energy,
-        EnergyView energyView, SceneLoader scenes)
+        ConfigService config, EnergyView energyView, SceneLoader scenes)
     {
         _view = view;
         _fishing = fishing;
         _quests = quests;
         _energy = energy;
+        _config = config;
         _energyView = energyView;
         _scenes = scenes;
     }
 
     public void Start()
     {
+        _view.SetSchoolVisible(_config.IsSchoolEnabled);
         _view.SetFirstRunMode(_fishing.IsFirstRun);
         _view.GoFishingClicked += OnGoFishing;
         _quests.Changed += RefreshBadge;

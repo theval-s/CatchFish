@@ -16,6 +16,12 @@ public class ConfigService
 
     public GameConfig Config { get; private set; }
 
+    public bool IsSchoolEnabled => Config?.Features?.School ?? true;
+
+    public bool IsHomeEnabled => Config?.Features?.Home ?? true;
+
+    public bool IsDailyRewardsEnabled => Config?.Features?.DailyRewards ?? true;
+
     public async Task LoadAsync()
     {
         Config = await _api.LoadConfigAsync();

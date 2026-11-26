@@ -41,10 +41,11 @@ public class SchoolService
 
     public Dictionary<string, int> NextStudentCost(SchoolClassData data) => data.StudentCostAt(Get(data).Students);
 
-    public bool CanHire(SchoolClassData data) => !Get(data).HasTutor && _resources.Has(data.TutorCost);
+    public bool CanHire(SchoolClassData data) =>
+        _config.IsSchoolEnabled && !Get(data).HasTutor && _resources.Has(data.TutorCost);
 
     public bool CanAddStudent(SchoolClassData data) =>
-        Get(data).HasTutor && !IsFull(data) && _resources.Has(NextStudentCost(data));
+        _config.IsSchoolEnabled && Get(data).HasTutor && !IsFull(data) && _resources.Has(NextStudentCost(data));
 
     public Task<bool> TryHireAsync(SchoolClassData data) =>
         TryApplyAsync(CanHire(data), () => _api.HireTutorAsync(data.Id));
@@ -55,7 +56,7 @@ public class SchoolService
     /// <summary>Fetches what the classes have laundered since the last request.</summary>
     public async Task RefreshAsync()
     {
-        if (await _profile.TryRefreshAsync())
+        if (_config.IsSchoolEnabled && await _profile.TryRefreshAsync())
         {
             Changed?.Invoke();
         }
