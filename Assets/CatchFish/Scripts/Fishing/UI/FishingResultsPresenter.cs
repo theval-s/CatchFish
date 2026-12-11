@@ -28,6 +28,12 @@ public class FishingResultsPresenter : IStartable, IDisposable
     public void Start()
     {
         _view.Hide();
+#if UNITY_EDITOR
+        if (FishingPreview.IsActive)
+        {
+            _view.SetPreviewMode();
+        }
+#endif
         _fishing.RunCompleted += OnRunCompleted;
         _view.BackToHubClicked += OnBackToHub;
     }
@@ -46,6 +52,12 @@ public class FishingResultsPresenter : IStartable, IDisposable
         {
             notes.AppendLine("Not saved: the server didn't accept the run.");
         }
+#if UNITY_EDITOR
+        if (FishingPreview.IsActive)
+        {
+            notes.AppendLine("Offline preview. No rewards saved.");
+        }
+#endif
         if (session.BittenBy != null)
         {
             var shark = _config.GetFish(session.BittenBy);
@@ -79,8 +91,29 @@ public class FishingResultsPresenter : IStartable, IDisposable
         }
 
         _leaving = true;
+#if UNITY_EDITOR
+        if (FishingPreview.IsActive)
+        {
+            _ = ReplayPreviewAsync();
+            return;
+        }
+#endif
         _ = _scenes.LoadAsync(SceneNames.Hub);
     }
+
+#if UNITY_EDITOR
+    private async Task ReplayPreviewAsync()
+    {
+        if (await _fishing.TryStartRunAsync())
+        {
+            await _scenes.LoadAsync(SceneNames.Fishing);
+        }
+        else
+        {
+            _leaving = false;
+        }
+    }
+#endif
 
     private async Task ReturnToHubAsync()
     {

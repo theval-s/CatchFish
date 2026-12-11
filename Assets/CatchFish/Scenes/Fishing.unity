@@ -402,6 +402,7 @@ MonoBehaviour:
   lostText: {fileID: 1253400228}
   earnedText: {fileID: 966112051}
   collectedText: {fileID: 1889816692}
+  continueText: {fileID: 1896461390}
 --- !u!1 &104910866
 GameObject:
   m_ObjectHideFlags: 0
@@ -782,14 +783,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 977a115ad84414f94bd5337954380635, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Scenery
-  waterSprite: {fileID: 0}
+  waterMaterial: {fileID: 2100000, guid: a7daaed342504e97b0e29a5080190940, type: 2}
+  surface: {fileID: 179498120}
   skyColor: {r: 0.55, g: 0.8, b: 0.95, a: 1}
-  shallowWater: {r: 0.1, g: 0.45, b: 0.7, a: 1}
-  deepWater: {r: 0.02, g: 0.04, b: 0.12, a: 1}
-  stripeColor: {r: 1, g: 1, b: 1, a: 0.05}
+  surfaceLight: {r: 0.36, g: 0.9, b: 0.9, a: 1}
+  shallowWater: {r: 0.08, g: 0.43, b: 0.64, a: 1}
+  deepWater: {r: 0.03, g: 0.07, b: 0.17, a: 1}
   darkestDepth: 300
   maxDepth: 1000
-  stripeSpacing: 5
 --- !u!114 &240872241
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -805,6 +806,7 @@ MonoBehaviour:
   hook: {fileID: 458039365}
   spawner: {fileID: 1248247808}
   cameraFollow: {fileID: 519420033}
+  surface: {fileID: 179498120}
   hitSlowdownSeconds: 0.5
   hitSlowdownFactor: 0.35
   ascentSpeedMultiplier: 1.6
@@ -856,10 +858,6 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2713273672485625080, guid: 1f8c1d29d3ff84705b7e98a2f8eea4c3, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2713273672485625080, guid: 1f8c1d29d3ff84705b7e98a2f8eea4c3, type: 3}
-      propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2713273672485625080, guid: 1f8c1d29d3ff84705b7e98a2f8eea4c3, type: 3}
@@ -1125,8 +1123,10 @@ MonoBehaviour:
   hitRadius: 0.3
   catchRadius: 0.55
   lineStart: {x: 0.6, y: 0.9}
-  lineColor: {r: 1, g: 1, b: 1, a: 0.6}
-  lineWidth: 0.04
+  lineEye: {x: -0.09375, y: 0.25}
+  lineMaterial: {fileID: 2100000, guid: 3771799ce42b4b3dae4bb0ea7f790425, type: 2}
+  lineColor: {r: 0.92, g: 0.98, b: 1, a: 0.8}
+  lineWidth: 0.032
 --- !u!4 &458039366
 Transform:
   m_ObjectHideFlags: 0

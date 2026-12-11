@@ -13,6 +13,12 @@ public class FishingResultsView : MonoBehaviour
     [SerializeField] private TMP_Text earnedText;
     [SerializeField] private TMP_Text collectedText;
 
+#if UNITY_EDITOR
+    [SerializeField] private TMP_Text continueText;
+
+    public void SetPreviewMode() => continueText.text = "Play again";
+#endif
+
     public event Action BackToHubClicked;
 
     public void Hide() => panel.SetActive(false);

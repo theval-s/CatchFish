@@ -6,6 +6,7 @@ public enum FishingPhase
     Ascent,   // hook rises, catch fish
     Shooting, // catch flies up, shoot it for money
     Results,  // run summary
+    Lifting,  // pull the catch into the air before releasing it
 }
 
 /// <summary>

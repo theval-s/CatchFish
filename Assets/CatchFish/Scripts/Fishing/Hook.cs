@@ -18,11 +18,13 @@ public class Hook : MonoBehaviour
     [Header("Line")]
     [Tooltip("The rod tip the line hangs from, in world space: match it to the rod in Surface.prefab.")]
     [SerializeField] private Vector2 lineStart = new Vector2(0.6f, 0.9f);
-    [SerializeField] private Color lineColor = new Color(1f, 1f, 1f, 0.6f);
-    [SerializeField] private float lineWidth = 0.04f;
+    [SerializeField] private Vector2 lineEye = new Vector2(-0.09375f, 0.25f);
+    [SerializeField] private Material lineMaterial;
+    [SerializeField] private Color lineColor = new Color(0.92f, 0.98f, 1f, 0.8f);
+    [SerializeField] private float lineWidth = 0.032f;
 
     private readonly List<Fish> _caught = new List<Fish>();
-    private Transform _line;
+    private LineRenderer _line;
     private float _targetX;
 
     public IReadOnlyList<Fish> Caught => _caught;
@@ -30,30 +32,34 @@ public class Hook : MonoBehaviour
     public int HitsLeft { get; private set; }
     public bool IsFull => _caught.Count >= Capacity;
     public float Depth => -transform.position.y;
+    public Transform LineAnchor { get; set; }
 
     // The hook's look is the HookVisual.prefab child in the scene; only the line is drawn here.
     private void Awake()
     {
-        _line = Shapes.CreateBlock("Fishing Line", lineColor, Vector2.one, null, 2).transform;
+        var lineObject = new GameObject("Fishing Line");
+        lineObject.transform.SetParent(transform, false);
+        _line = lineObject.AddComponent<LineRenderer>();
+        _line.sharedMaterial = lineMaterial;
+        _line.sortingOrder = 2;
+        _line.useWorldSpace = true;
+        _line.alignment = LineAlignment.TransformZ;
+        _line.textureMode = LineTextureMode.Stretch;
+        _line.positionCount = 2;
+        _line.startColor = lineColor;
+        _line.endColor = lineColor;
+        // Leave room on either side for the line shader's subpixel coverage.
+        _line.widthMultiplier = lineWidth * 3f;
     }
 
     private void LateUpdate()
     {
-        // Stretch a thin block from the rod tip to the hook.
-        Vector2 hookPosition = transform.position;
-        var delta = hookPosition - lineStart;
-        _line.position = (lineStart + hookPosition) * 0.5f;
-        _line.localScale = new Vector3(lineWidth, delta.magnitude, 1f);
-        _line.rotation = Quaternion.FromToRotation(Vector3.up, delta);
+        var start = LineAnchor != null ? (Vector2)LineAnchor.position : lineStart;
+        _line.SetPosition(0, start);
+        _line.SetPosition(1, transform.TransformPoint(lineEye));
     }
 
-    private void OnDestroy()
-    {
-        if (_line != null)
-        {
-            Destroy(_line.gameObject);
-        }
-    }
+    public void SetPresentationVisible(bool visible) => gameObject.SetActive(visible);
 
     public void ResetForRun(int hits, int capacity)
     {
