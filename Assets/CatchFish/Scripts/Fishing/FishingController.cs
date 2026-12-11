@@ -14,6 +14,7 @@ public class FishingController : MonoBehaviour
     [SerializeField] private FishSpawner spawner;
     [SerializeField] private CameraFollow cameraFollow;
     [SerializeField] private Transform surface;
+    [SerializeField] private FishingDrone drone;
 
     [Header("Descent")]
     [SerializeField] private float hitSlowdownSeconds = 0.5f;
@@ -54,6 +55,9 @@ public class FishingController : MonoBehaviour
     private Vector3 _releasePoint;
     private float _liftElapsed;
     private float _settleElapsed = -1f;
+    private float _lastHitTime = float.NegativeInfinity;
+    private Vector2 _lastHitPosition;
+    private bool _endingShooting;
 
     /// <summary>Raised when a fish is shot: world position and money earned (for HUD popups).</summary>
     public event Action<Vector2, int> FishShot;
@@ -64,6 +68,7 @@ public class FishingController : MonoBehaviour
     public FishingSessionState Session { get; private set; }
     public Hook Hook => hook;
     public bool IntroPlaying { get; private set; }
+    public bool DronePullingFish => drone != null && drone.IsPulling;
 
     [Inject]
     public void Construct(FishingService fishing)
@@ -118,7 +123,12 @@ public class FishingController : MonoBehaviour
             _surfaceIntro.Hover(Time.deltaTime);
         }
 
-        if (_settleElapsed >= 0f)
+        if (Session.Phase == FishingPhase.Results &&
+            (_settleElapsed < 0f || _settleElapsed >= HookSettleSeconds))
+        {
+            hook.SwayForResults(Time.unscaledDeltaTime);
+        }
+        else if (_settleElapsed >= 0f)
         {
             UpdateHookSettle();
         }
@@ -331,9 +341,18 @@ public class FishingController : MonoBehaviour
     private void UpdateShooting()
     {
         spawner.Swim(Time.deltaTime, hook.transform.position, false);
-        if (WasShootPressed(out var point))
+        if (_airborne.Count > 0 && WasShootPressed(out var point))
         {
             Shoot(point);
+        }
+
+        var stolen = drone != null ? drone.UpdateCapture(_airborne, Time.deltaTime) : null;
+        if (stolen != null)
+        {
+            _airborne.Remove(stolen);
+            spawner.Remove(stolen);
+            Session.Lost++;
+            Session.StolenByDrone = true;
         }
 
         // Fish that fall back into the water are lost.
@@ -348,7 +367,22 @@ public class FishingController : MonoBehaviour
             }
         }
 
-        if (_airborne.Count == 0)
+        if (_airborne.Count != 0)
+        {
+            return;
+        }
+
+        if (!_endingShooting)
+        {
+            _endingShooting = true;
+            drone?.DepartIfVisible(_camera);
+            if (drone != null && drone.IsDeparting)
+            {
+                cameraFollow.TargetY = _camera.transform.position.y;
+            }
+        }
+
+        if ((drone == null || !drone.IsDeparting) && Time.time - _lastHitTime >= FishingShotEffect.Duration)
         {
             FinishRun();
         }
@@ -368,7 +402,19 @@ public class FishingController : MonoBehaviour
             }
         }
 
-        if (target == null || !target.TryShoot())
+        if (target == null)
+        {
+            FishingShotEffect.Play(transform, point, false);
+            return;
+        }
+
+        var lethal = target.TryShoot();
+        _lastHitTime = Time.time;
+        _lastHitPosition = target.Position;
+        var impact = Vector2.Lerp(target.Position, point, 0.28f);
+        FishingShotEffect.Play(transform, impact, true, lethal);
+        cameraFollow.Shake(lethal ? 0.075f : 0.050f);
+        if (!lethal)
         {
             return;
         }
@@ -386,7 +432,8 @@ public class FishingController : MonoBehaviour
         FishShot?.Invoke(target.Position, value);
 
         _airborne.Remove(target);
-        spawner.Remove(target);
+        target.PlayShotExit(point);
+        spawner.Remove(target, Fish.ShotExitSeconds);
 
         if (type.IsKind(FishKinds.Bomb))
         {
@@ -405,7 +452,8 @@ public class FishingController : MonoBehaviour
             {
                 Session.Destroyed++;
                 _airborne.RemoveAt(i);
-                spawner.Remove(fish);
+                fish.PlayShotExit(center);
+                spawner.Remove(fish, Fish.ShotExitSeconds);
             }
         }
 
@@ -479,7 +527,10 @@ public class FishingController : MonoBehaviour
                 cameraFollow.TargetY = cameraLookAhead;
                 break;
             case FishingPhase.Shooting:
-                cameraFollow.TargetY = Mathf.Max(2f, AverageAirborneHeight());
+                if (drone == null || !drone.IsDeparting)
+                {
+                    cameraFollow.TargetY = Mathf.Max(2f, _airborne.Count > 0 ? AverageAirborneHeight() : _lastHitPosition.y);
+                }
                 break;
             default:
                 // Boat in the lower half, like the hub used to show it.

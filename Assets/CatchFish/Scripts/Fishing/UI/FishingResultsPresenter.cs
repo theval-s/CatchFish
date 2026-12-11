@@ -67,6 +67,10 @@ public class FishingResultsPresenter : IStartable, IDisposable
         {
             notes.AppendLine($"Blown up: {session.Destroyed} fish");
         }
+        if (session.StolenByDrone)
+        {
+            notes.AppendLine("The spy drone stole a fish.");
+        }
         var shocked = session.ShockedFish.Values.Sum();
         if (shocked > 0)
         {

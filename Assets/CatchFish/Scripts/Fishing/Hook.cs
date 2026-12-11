@@ -25,7 +25,16 @@ public class Hook : MonoBehaviour
 
     private readonly List<Fish> _caught = new List<Fish>();
     private LineRenderer _line;
+    private HookWake _wake;
+    private Vector3 _previousPosition;
+    private float _lean;
+    private float _leanVelocity;
     private float _targetX;
+    private bool _swaying;
+    private float _swayTime;
+    private Vector3 _verticalHangingOffset;
+    private float _initialLineAngle;
+    private Quaternion _initialHookTilt;
 
     public IReadOnlyList<Fish> Caught => _caught;
     public int Capacity { get; private set; }
@@ -33,6 +42,7 @@ public class Hook : MonoBehaviour
     public bool IsFull => _caught.Count >= Capacity;
     public float Depth => -transform.position.y;
     public Transform LineAnchor { get; set; }
+    private Vector3 LineStartWorld => LineAnchor != null ? LineAnchor.position : (Vector3)lineStart;
 
     // The hook's look is the HookVisual.prefab child in the scene; only the line is drawn here.
     private void Awake()
@@ -50,16 +60,62 @@ public class Hook : MonoBehaviour
         _line.endColor = lineColor;
         // Leave room on either side for the line shader's subpixel coverage.
         _line.widthMultiplier = lineWidth * 3f;
+
+        _wake = new HookWake(transform, lineMaterial);
+    }
+
+    private void OnEnable()
+    {
+        _previousPosition = transform.position;
+        _wake.Reset();
     }
 
     private void LateUpdate()
     {
-        var start = LineAnchor != null ? (Vector2)LineAnchor.position : lineStart;
-        _line.SetPosition(0, start);
+        if (!_swaying)
+        {
+            var position = transform.position;
+            var delta = position - _previousPosition;
+            var underwater = Depth > 0.24f;
+            var frameTime = Mathf.Max(Time.deltaTime, 0.001f);
+            var lean = underwater ? Mathf.Clamp(-delta.x / frameTime * 1.8f, -21f, 21f) : 0f;
+            _lean = Mathf.SmoothDampAngle(_lean, lean, ref _leanVelocity, 0.085f);
+            transform.localRotation = Quaternion.Euler(0f, 0f, _lean);
+            _wake.Update(position, delta / frameTime, Time.deltaTime);
+            _previousPosition = position;
+        }
+
+        _line.SetPosition(0, LineStartWorld);
         _line.SetPosition(1, transform.TransformPoint(lineEye));
     }
 
     public void SetPresentationVisible(bool visible) => gameObject.SetActive(visible);
+
+    public void SwayForResults(float seconds)
+    {
+        var anchor = LineStartWorld;
+        if (!_swaying)
+        {
+            _swaying = true;
+            _swayTime = 0f;
+            var offset = transform.TransformPoint(lineEye) - anchor;
+            _verticalHangingOffset = new Vector3(0f, -((Vector2)offset).magnitude, offset.z);
+            _initialLineAngle = Vector2.SignedAngle(Vector2.down, offset);
+            _initialHookTilt = Quaternion.Inverse(Quaternion.Euler(0f, 0f, _initialLineAngle)) * transform.rotation;
+            _wake.Reset();
+            return;
+        }
+
+        _swayTime += seconds;
+        // Start at the current angle, then swing through the point directly below the rod.
+        var damping = _swayTime * 2.4f;
+        var release = 1f - (1f + damping) * Mathf.Exp(-damping);
+        var idleAmplitude = Mathf.Min(7f, Mathf.Atan2(0.10f, -_verticalHangingOffset.y) * Mathf.Rad2Deg);
+        var amplitude = Mathf.Lerp(_initialLineAngle, idleAmplitude * Mathf.Sign(_initialLineAngle), release);
+        var swing = Quaternion.Euler(0f, 0f, Mathf.Cos(_swayTime * 3.2f) * amplitude);
+        transform.rotation = swing * Quaternion.Slerp(_initialHookTilt, Quaternion.identity, release);
+        transform.position = anchor + swing * _verticalHangingOffset - transform.TransformVector(lineEye);
+    }
 
     public void ResetForRun(int hits, int capacity)
     {
@@ -67,7 +123,12 @@ public class Hook : MonoBehaviour
         HitsLeft = hits;
         Capacity = capacity;
         _targetX = 0f;
+        _swaying = false;
         transform.position = Vector3.zero;
+        transform.localRotation = Quaternion.identity;
+        _previousPosition = transform.position;
+        _lean = _leanVelocity = 0f;
+        _wake.Reset();
     }
 
     public void SetTargetX(float x, float halfWidth) => _targetX = Mathf.Clamp(x, -halfWidth, halfWidth);

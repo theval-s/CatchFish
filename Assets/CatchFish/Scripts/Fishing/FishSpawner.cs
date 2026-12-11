@@ -63,10 +63,10 @@ public class FishSpawner : MonoBehaviour
         }
     }
 
-    public void Remove(Fish fish)
+    public void Remove(Fish fish, float delay = 0f)
     {
         _fish.Remove(fish);
-        Destroy(fish.gameObject);
+        Destroy(fish.gameObject, delay);
     }
 
     public void Swim(float seconds, Vector2 hookPosition, bool hookActive)

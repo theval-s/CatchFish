@@ -764,6 +764,7 @@ GameObject:
   - component: {fileID: 240872242}
   - component: {fileID: 240872241}
   - component: {fileID: 240872239}
+  - component: {fileID: 240872243}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -785,7 +786,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Scenery
   waterMaterial: {fileID: 2100000, guid: a7daaed342504e97b0e29a5080190940, type: 2}
   surface: {fileID: 179498120}
-  skyColor: {r: 0.55, g: 0.8, b: 0.95, a: 1}
+  skyMaterial: {fileID: 2100000, guid: 05ac8283ed6e4efdb87e4689177626f9, type: 2}
+  cloudMaterial: {fileID: 2100000, guid: 2b02d1611f06459c8f72c5c594178fd0, type: 2}
+  cloudSprites:
+  - {fileID: 21300000, guid: 3ca93e039b9f4f94b1d9379bd205e8ae, type: 3}
+  - {fileID: 21300000, guid: 397e11f11fae4a0e820adc2496c85500, type: 3}
+  - {fileID: 21300000, guid: 12f61d2c0dcd4b52a34da3ffe622e442, type: 3}
+  skyColor: {r: 0.1, g: 0.15, b: 0.28, a: 1}
   surfaceLight: {r: 0.36, g: 0.9, b: 0.9, a: 1}
   shallowWater: {r: 0.08, g: 0.43, b: 0.64, a: 1}
   deepWater: {r: 0.03, g: 0.07, b: 0.17, a: 1}
@@ -807,6 +814,7 @@ MonoBehaviour:
   spawner: {fileID: 1248247808}
   cameraFollow: {fileID: 519420033}
   surface: {fileID: 179498120}
+  drone: {fileID: 240872243}
   hitSlowdownSeconds: 0.5
   hitSlowdownFactor: 0.35
   ascentSpeedMultiplier: 1.6
@@ -818,6 +826,23 @@ MonoBehaviour:
   shotRadius: 0.45
   firstRunLineSpeedMultiplier: 0.7
   firstRunGravityMultiplier: 0.6
+--- !u!114 &240872243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 240872238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac58114580264c56a8f36e47fd39574f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FishingDrone
+  droneSprite: {fileID: 21300000, guid: f71eea26dd35429897b2e36bf11d9968, type: 3}
+  spriteMaterial: {fileID: 2100000, guid: bdf1151d536242688aa24eaefdbec104, type: 2}
+  beamMaterial: {fileID: 2100000, guid: 493eda9a0baa4cd198d0a3053d646b80, type: 2}
+  patrolAltitude: 15
+  captureReach: 1.6
 --- !u!4 &240872242
 Transform:
   m_ObjectHideFlags: 0

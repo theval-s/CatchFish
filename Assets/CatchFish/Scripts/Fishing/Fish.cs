@@ -5,6 +5,7 @@ public enum FishState
     Swimming,
     Hooked,
     Airborne,
+    Shot,
 }
 
 /// <summary>
@@ -47,6 +48,7 @@ public class Fish : MonoBehaviour
     private float _wrapSpan;
     private float _radiusScale = 1f;
     private float _damageFlash;
+    private float _tractorScale = 1f;
     // What the renderer and scale currently show, so Swim only writes them when the pose changes.
     private FishSwimPhase _shownPhase;
     private bool _flipped;
@@ -61,6 +63,10 @@ public class Fish : MonoBehaviour
     private float _swayPhase;
     private float _swayFrequency;
     private float _angularVelocity;
+    private float _shotFadeElapsed;
+    private Vector3 _shotScale;
+
+    public const float ShotExitSeconds = 0.24f;
 
     public FishType Type { get; private set; }
     public FishState State { get; private set; }
@@ -79,6 +85,17 @@ public class Fish : MonoBehaviour
 
     private void Update()
     {
+        if (State == FishState.Shot)
+        {
+            _shotFadeElapsed += Time.deltaTime;
+            var progress = Mathf.Clamp01(_shotFadeElapsed / ShotExitSeconds);
+            transform.position += (Vector3)(_velocity * Time.deltaTime);
+            transform.Rotate(0f, 0f, _angularVelocity * Time.deltaTime);
+            transform.localScale = _shotScale * Mathf.Lerp(1.08f, 0.42f, progress);
+            _renderer.color = new Color(1f, 0.79f, 0.46f, 1f - progress * progress);
+            return;
+        }
+
         if (State == FishState.Airborne)
         {
             Fly(Time.deltaTime);
@@ -180,7 +197,20 @@ public class Fish : MonoBehaviour
         transform.position = from;
         _velocity = velocity;
         _gravity = gravity;
+        _tractorScale = 1f;
         _angularVelocity = Random.Range(tumbleSpeed.x, tumbleSpeed.y) * (Random.value < 0.5f ? -1f : 1f);
+    }
+
+    public void BeginTractorPull()
+    {
+        _velocity = Vector2.zero;
+        _gravity = 0f;
+    }
+
+    public void SetTractorPullProgress(float progress)
+    {
+        _tractorScale = Mathf.SmoothStep(1f, 0.14f, progress);
+        ApplyAirborneScale();
     }
 
     /// <summary>Called once by the controller after hook movement and before contact tests.</summary>
@@ -226,6 +256,16 @@ public class Fish : MonoBehaviour
         _damageFlash = 0.14f;
         ApplyDamageVisual();
         return lethal;
+    }
+
+    public void PlayShotExit(Vector2 tapPoint)
+    {
+        State = FishState.Shot;
+        _shotFadeElapsed = 0f;
+        _shotScale = transform.localScale;
+        var recoil = (Position - tapPoint).normalized;
+        _velocity = _velocity * 0.18f + recoil * 1.1f + Vector2.up * 1.2f;
+        _angularVelocity *= 3f;
     }
 
     private void CancelSwimming()
@@ -326,7 +366,14 @@ public class Fish : MonoBehaviour
         var damage = _armor.Damage;
         _renderer.color = _damageFlash > 0f ? Color.white
             : Color.Lerp(_baseColor, new Color(1f, 0.28f, 0.15f), damage * 0.85f);
-        transform.localScale = Vector3.Scale(_baseScale, new Vector3(1f + damage * 0.16f, 1f - damage * 0.18f, 1f));
+        ApplyAirborneScale();
+    }
+
+    private void ApplyAirborneScale()
+    {
+        var damage = _armor.Damage;
+        transform.localScale = Vector3.Scale(_baseScale, new Vector3(1f + damage * 0.16f, 1f - damage * 0.18f, 1f))
+            * _tractorScale;
     }
 
     private void Fly(float seconds)
