@@ -29,7 +29,7 @@ public class FishingResultsPresenter : IStartable, IDisposable
     {
         _view.Hide();
 #if UNITY_EDITOR
-        if (FishingPreview.IsActive)
+        if (OfflinePreview.Mode == PreviewMode.Fishing)
         {
             _view.SetPreviewMode();
         }
@@ -53,7 +53,7 @@ public class FishingResultsPresenter : IStartable, IDisposable
             notes.AppendLine("Not saved: the server didn't accept the run.");
         }
 #if UNITY_EDITOR
-        if (FishingPreview.IsActive)
+        if (OfflinePreview.Mode != PreviewMode.None)
         {
             notes.AppendLine("Offline preview. No rewards saved.");
         }
@@ -96,7 +96,7 @@ public class FishingResultsPresenter : IStartable, IDisposable
 
         _leaving = true;
 #if UNITY_EDITOR
-        if (FishingPreview.IsActive)
+        if (OfflinePreview.Mode == PreviewMode.Fishing)
         {
             _ = ReplayPreviewAsync();
             return;

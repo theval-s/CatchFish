@@ -7,9 +7,9 @@ public class BootstrapScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
 #if UNITY_EDITOR
-        if (FishingPreview.IsActive)
+        if (OfflinePreview.Mode != PreviewMode.None)
         {
-            builder.RegisterEntryPoint<FishingPreview>();
+            builder.RegisterEntryPoint<OfflinePreview>();
             return;
         }
 #endif

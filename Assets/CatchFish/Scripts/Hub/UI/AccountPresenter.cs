@@ -53,6 +53,13 @@ public class AccountPresenter : IStartable, IDisposable
 
     private void Refresh()
     {
+#if UNITY_EDITOR
+        if (OfflinePreview.Mode == PreviewMode.Hub)
+        {
+            _view.Show("Offline preview: test progress is not saved. Google sign-in is unavailable.", true, false, false);
+            return;
+        }
+#endif
         switch (_account.State)
         {
             case GoogleSignInState.Waiting:

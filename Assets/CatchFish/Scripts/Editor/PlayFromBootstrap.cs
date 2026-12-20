@@ -14,7 +14,8 @@ public static class PlayFromBootstrap
     {
         if (!EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            FishingPreview.IsActive = false;
+            OfflinePreview.Mode = PreviewMode.None;
+            OfflinePreview.ApartmentLevel = 0;
         }
 
         // Set right before every Play: setting it once at load time could run before the scene asset
@@ -27,7 +28,8 @@ public static class PlayFromBootstrap
             }
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
-                FishingPreview.IsActive = false;
+                OfflinePreview.Mode = PreviewMode.None;
+                OfflinePreview.ApartmentLevel = 0;
             }
         };
     }
@@ -35,11 +37,37 @@ public static class PlayFromBootstrap
     [MenuItem("CatchFish/Play Fishing Preview (Offline)")]
     private static void PlayFishingPreview()
     {
-        FishingPreview.IsActive = true;
+        OfflinePreview.Mode = PreviewMode.Fishing;
+        EditorApplication.EnterPlaymode();
+    }
+
+    [MenuItem("CatchFish/Play Hub Preview (Offline)")]
+    private static void PlayHubPreview()
+    {
+        PlayHubApartment(0);
+    }
+
+    [MenuItem("CatchFish/Preview Apartment/Renovated")]
+    private static void PlayRenovatedPreview() => PlayHubApartment(1);
+
+    [MenuItem("CatchFish/Preview Apartment/Penthouse")]
+    private static void PlayPenthousePreview() => PlayHubApartment(2);
+
+    [MenuItem("CatchFish/Preview Apartment/Mansion")]
+    private static void PlayMansionPreview() => PlayHubApartment(3);
+
+    private static void PlayHubApartment(int level)
+    {
+        OfflinePreview.Mode = PreviewMode.Hub;
+        OfflinePreview.ApartmentLevel = level;
         EditorApplication.EnterPlaymode();
     }
 
     [MenuItem("CatchFish/Play Fishing Preview (Offline)", true)]
+    [MenuItem("CatchFish/Play Hub Preview (Offline)", true)]
+    [MenuItem("CatchFish/Preview Apartment/Renovated", true)]
+    [MenuItem("CatchFish/Preview Apartment/Penthouse", true)]
+    [MenuItem("CatchFish/Preview Apartment/Mansion", true)]
     private static bool CanPlayFishingPreview() =>
         !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling;
 }

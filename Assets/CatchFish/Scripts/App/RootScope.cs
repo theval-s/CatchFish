@@ -29,9 +29,9 @@ public class RootScope : LifetimeScope
     {
         // Infrastructure
 #if UNITY_EDITOR
-        if (FishingPreview.IsActive)
+        if (OfflinePreview.Mode != PreviewMode.None)
         {
-            builder.RegisterInstance<IApiClient>(new FishingPreviewApi());
+            builder.RegisterInstance<IApiClient>(new OfflinePreviewApi(OfflinePreview.Mode));
         }
         else
 #endif
