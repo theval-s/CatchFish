@@ -15,8 +15,12 @@ MonoBehaviour:
   placeholder: {fileID: 21300000, guid: bca352d85677c412f98a904029e7d21d, type: 3}
   skins:
   - objectId: wife
-    levelSprites: []
-    color: {r: 0.95, g: 0.6, b: 0.75, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 3c13b6f4f4564b5bb3d5cfd831181b25, type: 3}
+    - {fileID: 21300000, guid: fc11e265a61a411f996a35362acb34e7, type: 3}
+    - {fileID: 21300000, guid: 015b04cc05e342e49df9a0cc2af88e66, type: 3}
+    - {fileID: 21300000, guid: a0c513875e7c4b10b4a6f5bcba8dc536, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: son
     levelSprites:
     - {fileID: 21300000, guid: 2e367359411c454f800cbb1bae7340a6, type: 3}
