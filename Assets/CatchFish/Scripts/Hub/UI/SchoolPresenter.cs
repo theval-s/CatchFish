@@ -34,6 +34,9 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
         }
 
         _view.Opened += OnOpened;
+        _view.ClassOpened += Refresh;
+        _view.HireClicked += OnHire;
+        _view.StudentClicked += OnAddStudent;
         _school.Changed += Refresh;
         _resources.Changed += Refresh;
         _nextRefresh = _time.Now + RefreshInterval;
@@ -43,6 +46,9 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
     public void Dispose()
     {
         _view.Opened -= OnOpened;
+        _view.ClassOpened -= Refresh;
+        _view.HireClicked -= OnHire;
+        _view.StudentClicked -= OnAddStudent;
         _school.Changed -= Refresh;
         _resources.Changed -= Refresh;
     }
@@ -68,31 +74,69 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
         _ = _school.RefreshAsync();
     }
 
-    // Three classes: the list is simply rebuilt.
-    private void Refresh()
+    private void OnHire(string id)
     {
-        _view.ShowSummary(_school.IsWorking
-            ? $"Laundering {_school.LaunderPerMinute} DR/min, reputation +{_school.RepPerMinute}/min"
-            : "Hire a tutor to start laundering your dirty rubles");
-
-        _view.Clear();
         foreach (var data in _school.Classes)
         {
-            var state = _school.Get(data);
-            var item = _view.AddItem();
-            var info = state.HasTutor
-                ? $"Students: {state.Students}/{data.MaxStudents}\n" +
-                  $"Launders {data.LaunderAt(state.Students)} DR/min, reputation +{data.RepAt(state.Students)}/min"
-                : $"No tutor yet. With one: {data.LaunderBase} DR/min, +{data.LaunderPerStudent} per student";
-            item.Show(data.Title, info);
-            item.ShowHire(state.HasTutor ? null : $"Hire tutor: {ResourceNames.Price(data.TutorCost, _config)}",
-                _school.CanHire(data));
-            item.ShowStudent(!state.HasTutor ? null
-                    : _school.IsFull(data) ? "Class is full"
-                    : $"Add student: {ResourceNames.Price(_school.NextStudentCost(data), _config)}",
-                _school.CanAddStudent(data));
-            item.HireClicked += () => _ = _school.TryHireAsync(data);
-            item.StudentClicked += () => _ = _school.TryAddStudentAsync(data);
+            if (data.Id == id)
+            {
+                _ = _school.TryHireAsync(data);
+                return;
+            }
         }
     }
+
+    private void OnAddStudent(string id)
+    {
+        foreach (var data in _school.Classes)
+        {
+            if (data.Id == id)
+            {
+                _ = _school.TryAddStudentAsync(data);
+                return;
+            }
+        }
+    }
+
+    // Refresh stable door labels and monitor without interrupting an entrance animation.
+    private void Refresh()
+    {
+        _view.ShowSummary(_school.LaunderPerMinute, _school.RepPerMinute);
+
+        foreach (var data in _school.Classes)
+        {
+            var title = CourseTitle(data);
+            _view.ShowCourse(data.Id, title);
+            if (_view.SelectedClassId != data.Id)
+            {
+                continue;
+            }
+
+            var state = _school.Get(data);
+            var info = state.HasTutor
+                ? $"Ученики: {state.Students}/{data.MaxStudents}\n" +
+                  $"Отмывание: {data.LaunderAt(state.Students)} DR/мин, репутация +{data.RepAt(state.Students)}/мин"
+                : $"Нет преподавателя. С преподавателем: {data.LaunderBase} DR/мин, +{data.LaunderPerStudent} за ученика";
+            _view.ShowClass(title, info,
+                state.HasTutor ? null : $"Нанять преподавателя: {Price(data.TutorCost)}",
+                _school.CanHire(data), !state.HasTutor ? null
+                    : _school.IsFull(data) ? "Класс заполнен"
+                    : $"Нанять ученика: {Price(_school.NextStudentCost(data))}",
+                _school.CanAddStudent(data));
+        }
+    }
+
+    private static string CourseTitle(SchoolClassData data)
+    {
+        switch (data.Id)
+        {
+            case "python": return "Python 33";
+            case "networks": return "NetSec";
+            case "carding": return "Кардинг";
+            default: return data.Title;
+        }
+    }
+
+    private string Price(System.Collections.Generic.IReadOnlyDictionary<string, int> amounts) =>
+        ResourceNames.Price(amounts, _config).Replace("free", "бесплатно").Replace(" gems", " алм.");
 }

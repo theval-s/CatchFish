@@ -1,30 +1,52 @@
 using System;
-using TMPro;
 using UnityEngine;
 
-/// <summary>The School tab: what the classes earn per minute, and the list of classes.</summary>
+/// <summary>Hosts the School corridor and forwards its interactions to the presenter.</summary>
 public class SchoolView : MonoBehaviour
 {
-    [SerializeField] private TMP_Text summaryText;
-    [SerializeField] private SchoolClassItemView itemPrefab;
-    [SerializeField] private Transform itemContainer;
+    [SerializeField] private SchoolCorridorView corridorPrefab;
+    private SchoolCorridorView _corridor;
 
-    /// <summary>Raised when the tab is shown.</summary>
     public event Action Opened;
+    public event Action ClassOpened;
+    public event Action<string> HireClicked;
+    public event Action<string> StudentClicked;
 
-    private void OnEnable() => Opened?.Invoke();
+    public string SelectedClassId => _corridor != null ? _corridor.SelectedClassId : null;
 
-    public void ShowSummary(string text) => summaryText.text = text;
-
-    public void Clear()
+    private void OnEnable()
     {
-        foreach (Transform child in itemContainer)
-        {
-            // Destroy happens at the end of the frame; hide it now so the layout skips it.
-            child.gameObject.SetActive(false);
-            Destroy(child.gameObject);
-        }
+        EnsureCorridor();
+        Opened?.Invoke();
     }
 
-    public SchoolClassItemView AddItem() => Instantiate(itemPrefab, itemContainer);
+    public void ShowSummary(int laundering, int reputation)
+    {
+        EnsureCorridor();
+        _corridor.ShowSummary(laundering, reputation);
+    }
+
+    public void ShowCourse(string id, string title)
+    {
+        EnsureCorridor();
+        _corridor.ShowCourse(id, title);
+    }
+
+    public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd)
+    {
+        _corridor.ShowClass(title, info, hire, canHire, student, canAdd);
+    }
+
+    private void EnsureCorridor()
+    {
+        if (_corridor != null)
+        {
+            return;
+        }
+
+        _corridor = Instantiate(corridorPrefab, transform, false);
+        _corridor.ClassOpened += () => ClassOpened?.Invoke();
+        _corridor.HireClicked += id => HireClicked?.Invoke(id);
+        _corridor.StudentClicked += id => StudentClicked?.Invoke(id);
+    }
 }
