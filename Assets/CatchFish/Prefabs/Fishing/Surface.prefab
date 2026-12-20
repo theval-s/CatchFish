@@ -154,7 +154,7 @@ Transform:
   m_GameObject: {fileID: 2064087726632281598}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.66, y: 2.569, z: 0}
+  m_LocalPosition: {x: 0.48, y: 2.685, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -638,6 +638,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   fisherman: {fileID: 5423471675070533763}
+  jumpPose: {fileID: 21300000, guid: fb60a962f1d24461af86cba1f0966a1e, type: 3}
+  van: {fileID: 789031387519371332}
   rod: {fileID: 1301}
   rodSprite: {fileID: 1312}
   rodTip: {fileID: 1321}
