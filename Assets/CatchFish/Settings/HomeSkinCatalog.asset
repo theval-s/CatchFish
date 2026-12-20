@@ -18,11 +18,17 @@ MonoBehaviour:
     levelSprites: []
     color: {r: 0.95, g: 0.6, b: 0.75, a: 1}
   - objectId: son
-    levelSprites: []
-    color: {r: 0.45, g: 0.65, b: 0.95, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 2e367359411c454f800cbb1bae7340a6, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: pug
-    levelSprites: []
-    color: {r: 0.85, g: 0.7, b: 0.45, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 0ae0660a96ac42e088f18df21a3f8f36, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: apartment
-    levelSprites: []
-    color: {r: 0.7, g: 0.72, b: 0.75, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 390b163e5e044810a98fe4436789d3dd, type: 3}
+    - {fileID: 21300000, guid: 1c409338f4004a25b345814605f238e7, type: 3}
+    - {fileID: 21300000, guid: 119af034ad1b4f67a2bea6888ebd1582, type: 3}
+    - {fileID: 21300000, guid: 5b051962dcee444ca44f882631c9654a, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}

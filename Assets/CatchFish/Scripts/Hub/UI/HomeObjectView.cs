@@ -37,6 +37,7 @@ public class HomeObjectView : MonoBehaviour
         progressText.text = progress;
         picture.sprite = skins.GetSprite(objectId, level);
         picture.color = skins.GetColor(objectId);
+        picture.preserveAspect = true;
     }
 
     /// <summary>Null text hides that part.</summary>

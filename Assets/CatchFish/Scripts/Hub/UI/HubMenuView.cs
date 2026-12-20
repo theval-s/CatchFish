@@ -82,7 +82,11 @@ public class HubMenuView : MonoBehaviour
         }
     }
 
-    public void OpenTackle() => tacklePanel.SetActive(true);
+    public void OpenTackle()
+    {
+        if (!_firstRunMode)
+            tacklePanel.SetActive(true);
+    }
 
     public void CloseTackle() => tacklePanel.SetActive(false);
 
