@@ -14057,7 +14057,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 2e367359411c454f800cbb1bae7340a6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9cd45c7cf5d14147a793f4f1ab406e35, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -14139,6 +14139,7 @@ MonoBehaviour:
   nameText: {fileID: 0}
   levelText: {fileID: 0}
   objectId: son
+  sizeWithSprite: 1
 --- !u!1 &93500000120
 GameObject:
   m_ObjectHideFlags: 0

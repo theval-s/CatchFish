@@ -23,7 +23,10 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: son
     levelSprites:
+    - {fileID: 21300000, guid: 9cd45c7cf5d14147a793f4f1ab406e35, type: 3}
     - {fileID: 21300000, guid: 2e367359411c454f800cbb1bae7340a6, type: 3}
+    - {fileID: 21300000, guid: ae7ce3cfae3e42649c7d87719fdbbd01, type: 3}
+    - {fileID: 21300000, guid: b6fbbf5763ca40faa4653189e8c2eff8, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: pug
     levelSprites:
