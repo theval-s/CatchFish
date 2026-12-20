@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Animates the classroom entrances and hosts the temporary class view.</summary>
+/// <summary>Animates the classroom entrances and hosts the selected class view.</summary>
 public sealed class SchoolCorridorView : MonoBehaviour
 {
     [Serializable]
@@ -37,6 +37,7 @@ public sealed class SchoolCorridorView : MonoBehaviour
     [SerializeField] private TMP_Text reputationText;
     [SerializeField] private Image fade;
     [SerializeField] private GameObject classroom;
+    [SerializeField] private SchoolClassroomView classroomView;
     [SerializeField] private RectTransform classCardContainer;
     [SerializeField] private SchoolClassItemView itemPrefab;
     [Header("Entrance animation")]
@@ -85,7 +86,8 @@ public sealed class SchoolCorridorView : MonoBehaviour
         }
     }
 
-    public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd)
+    public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd,
+        bool hasTutor, int students, int capacity, int laundering, int reputation)
     {
         if (_classItem == null)
         {
@@ -97,6 +99,7 @@ public sealed class SchoolCorridorView : MonoBehaviour
         _classItem.Show(title, info);
         _classItem.ShowHire(hire, canHire);
         _classItem.ShowStudent(student, canAdd);
+        classroomView.Show(SelectedClassId, title, hasTutor, students, capacity, laundering, reputation);
     }
 
     // Buttons on the corridor prefab.

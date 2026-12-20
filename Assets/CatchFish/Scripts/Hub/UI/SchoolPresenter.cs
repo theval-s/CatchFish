@@ -121,8 +121,10 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
                 state.HasTutor ? null : $"Нанять преподавателя: {Price(data.TutorCost)}",
                 _school.CanHire(data), !state.HasTutor ? null
                     : _school.IsFull(data) ? "Класс заполнен"
-                    : $"Нанять ученика: {Price(_school.NextStudentCost(data))}",
-                _school.CanAddStudent(data));
+                    : $"Добавить ученика: {Price(_school.NextStudentCost(data))}",
+                _school.CanAddStudent(data), state.HasTutor, state.Students, data.MaxStudents,
+                state.HasTutor ? data.LaunderAt(state.Students) : 0,
+                state.HasTutor ? data.RepAt(state.Students) : 0);
         }
     }
 

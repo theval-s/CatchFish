@@ -32,9 +32,10 @@ public class SchoolView : MonoBehaviour
         _corridor.ShowCourse(id, title);
     }
 
-    public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd)
+    public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd,
+        bool hasTutor, int students, int capacity, int laundering, int reputation)
     {
-        _corridor.ShowClass(title, info, hire, canHire, student, canAdd);
+        _corridor.ShowClass(title, info, hire, canHire, student, canAdd, hasTutor, students, capacity, laundering, reputation);
     }
 
     private void EnsureCorridor()
