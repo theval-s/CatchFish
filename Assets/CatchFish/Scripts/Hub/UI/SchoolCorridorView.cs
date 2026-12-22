@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,7 +11,8 @@ public sealed class SchoolCorridorView : MonoBehaviour
     [Serializable]
     private sealed class Door
     {
-        public string courseId;
+        public Image icon;
+        [NonSerialized] public string courseId;
         public RectTransform aperture;
         public RectTransform leftLeaf;
         public RectTransform rightLeaf;
@@ -32,7 +34,10 @@ public sealed class SchoolCorridorView : MonoBehaviour
 
     [SerializeField] private RectTransform viewport;
     [SerializeField] private RectTransform corridor;
+    [SerializeField] private SchoolSkinCatalog skins;
     [SerializeField] private Door[] doors;
+    [SerializeField] private Button previousPage;
+    [SerializeField] private Button nextPage;
     [SerializeField] private TMP_Text launderingText;
     [SerializeField] private TMP_Text reputationText;
     [SerializeField] private Image fade;
@@ -47,6 +52,8 @@ public sealed class SchoolCorridorView : MonoBehaviour
 
     private SchoolClassItemView _classItem;
     private bool _transitioning;
+    private IReadOnlyList<SchoolClassData> _courses = Array.Empty<SchoolClassData>();
+    private int _page;
 
     public event Action ClassOpened;
     public event Action<string> HireClicked;
@@ -66,24 +73,47 @@ public sealed class SchoolCorridorView : MonoBehaviour
 
     public void ShowSummary(int laundering, int reputation)
     {
-        launderingText.text = $"{NumberFormat.Short(laundering)} DR/мин";
-        reputationText.text = $"+{NumberFormat.Short(reputation)}/мин";
+        launderingText.text = $"{NumberFormat.Short(laundering)} DR/min";
+        reputationText.text = $"+{NumberFormat.Short(reputation)}/min";
     }
 
-    public void ShowCourse(string id, string title)
+    public void ShowCourses(IReadOnlyList<SchoolClassData> courses)
     {
-        foreach (var door in doors)
-        {
-            if (door.courseId != id)
-            {
-                continue;
-            }
+        _courses = courses;
+        _page = Mathf.Min(_page, Mathf.Max(0, (courses.Count - 1) / doors.Length));
+        UpdateDoors();
+    }
 
-            door.title.text = title;
-            door.Available = true;
-            door.button.interactable = !_transitioning && SelectedClassId == null;
+    public void PreviousPage() => ChangePage(-1);
+    public void NextPage() => ChangePage(1);
+
+    private void ChangePage(int direction)
+    {
+        if (_transitioning || SelectedClassId != null)
+        {
             return;
         }
+
+        _page = Mathf.Clamp(_page + direction, 0, Mathf.Max(0, (_courses.Count - 1) / doors.Length));
+        UpdateDoors();
+    }
+
+    private void UpdateDoors()
+    {
+        for (var i = 0; i < doors.Length; i++)
+        {
+            var door = doors[i];
+            var courseIndex = _page * doors.Length + i;
+            door.Available = courseIndex < _courses.Count;
+            var course = door.Available ? _courses[courseIndex] : null;
+            door.courseId = course?.Id;
+            door.title.text = course?.Title ?? "";
+            var skin = course != null && skins != null ? skins.Find(course.Id) : null;
+            door.icon.sprite = skin != null ? skin.doorIcon : null;
+            door.icon.enabled = door.icon.sprite != null;
+            door.button.interactable = door.Available && !_transitioning && SelectedClassId == null;
+        }
+        UpdatePageButtons();
     }
 
     public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd,
@@ -178,6 +208,17 @@ public sealed class SchoolCorridorView : MonoBehaviour
         {
             door.button.interactable = enabled && door.Available;
         }
+        UpdatePageButtons();
+    }
+
+    private void UpdatePageButtons()
+    {
+        var hasPages = _courses.Count > doors.Length;
+        var enabled = !_transitioning && SelectedClassId == null;
+        previousPage.gameObject.SetActive(hasPages);
+        nextPage.gameObject.SetActive(hasPages);
+        previousPage.interactable = enabled && _page > 0;
+        nextPage.interactable = enabled && (_page + 1) * doors.Length < _courses.Count;
     }
 
     private void SetFade(float alpha) => fade.color = new Color(0f, 0f, 0f, alpha);

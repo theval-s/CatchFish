@@ -18,13 +18,12 @@ public sealed class SchoolClassroomView : MonoBehaviour
     [SerializeField] private TMP_Text boardTopic;
     [SerializeField] private TMP_Text boardStatus;
     [SerializeField] private Image teacher;
-    [SerializeField] private Sprite pythonTeacher;
-    [SerializeField] private Sprite networkTeacher;
-    [SerializeField] private Sprite cardingTeacher;
+    [SerializeField] private SchoolSkinCatalog skins;
     [SerializeField] private Sprite[] studentSprites;
     [SerializeField] private Seat[] seats;
     [SerializeField] private GameObject managementPanel;
 
+    private readonly List<Seat> _seatPool = new List<Seat>();
     private readonly Dictionary<string, Sprite[]> _classRosters = new Dictionary<string, Sprite[]>();
     private readonly System.Random _rosterRandom = new System.Random();
 
@@ -39,30 +38,14 @@ public sealed class SchoolClassroomView : MonoBehaviour
     public void Show(string id, string title, bool hasTutor, int students, int capacity, int laundering, int reputation)
     {
         boardTitle.text = title;
-        switch (id)
-        {
-            case "python":
-                teacher.sprite = pythonTeacher;
-                boardTopic.text = "Основы Python\n\nfor i in range(3):\n    print(i)";
-                break;
-            case "networks":
-                teacher.sprite = networkTeacher;
-                boardTopic.text = "Сетевая безопасность\n\nКлиент  →  Сеть  →  Сервер\n\nЗащита соединения";
-                break;
-            case "carding":
-                teacher.sprite = cardingTeacher;
-                boardTopic.text = "Платёжные системы\n\nКарта  •  Банк  •  Защита\n\nТеория";
-                break;
-            default:
-                teacher.sprite = null;
-                boardTopic.text = title;
-                break;
-        }
+        var skin = skins != null ? skins.Find(id) : null;
+        teacher.sprite = skin != null ? skin.teacher : null;
+        boardTopic.text = skin != null ? skin.boardTopic : title;
 
         teacher.gameObject.SetActive(hasTutor && teacher.sprite != null);
         boardStatus.text = hasTutor
-            ? $"Ученики: {students}/{capacity}\n{NumberFormat.Short(laundering)} DR/мин  •  +{NumberFormat.Short(reputation)}/мин"
-            : $"Ученики: {students}/{capacity}\nНет преподавателя";
+            ? $"Students: {students}/{capacity}\n{NumberFormat.Short(laundering)} DR/min  вЂў  +{NumberFormat.Short(reputation)}/min"
+            : $"Students: {students}/{capacity}\nNo tutor";
         UpdateSeats(id, students, capacity);
     }
 
@@ -91,13 +74,14 @@ public sealed class SchoolClassroomView : MonoBehaviour
 
     private void UpdateSeats(string id, int students, int capacity)
     {
-        var count = Mathf.Clamp(capacity, 0, seats.Length);
+        var count = Mathf.Max(0, capacity);
+        EnsureSeatCount(count);
         var roster = GetRoster(id);
-        var enrolled = Mathf.Clamp(students, 0, Mathf.Min(count, roster.Length));
+        var enrolled = Mathf.Clamp(students, 0, count);
         var columns = Mathf.Max(1, Mathf.CeilToInt(count / 2f));
-        for (var i = 0; i < seats.Length; i++)
+        for (var i = 0; i < _seatPool.Count; i++)
         {
-            var seat = seats[i];
+            var seat = _seatPool[i];
             var visible = i < count;
             seat.root.gameObject.SetActive(visible);
             if (!visible)
@@ -110,8 +94,9 @@ public sealed class SchoolClassroomView : MonoBehaviour
             var row = i / columns;
             var rowCount = Mathf.Min(columns, count - row * columns);
             var column = i % columns;
-            var spacing = row == 0 ? 0.226f : 0.245f;
-            var width = row == 0 ? 0.216f : 0.238f;
+            var scale = Mathf.Min(1f, 4f / columns);
+            var spacing = (row == 0 ? 0.226f : 0.245f) * scale;
+            var width = (row == 0 ? 0.216f : 0.238f) * scale;
             var center = 0.5f + (column - (rowCount - 1) * 0.5f) * spacing;
             var bottom = row == 0 ? 0.275f : 0.105f;
             var height = row == 0 ? 0.178f : 0.208f;
@@ -121,9 +106,31 @@ public sealed class SchoolClassroomView : MonoBehaviour
             seat.root.sizeDelta = Vector2.zero;
             if (i < enrolled)
             {
-                seat.student.sprite = roster[i];
+                seat.student.sprite = roster.Length > 0 ? roster[i % roster.Length] : null;
             }
-            seat.student.gameObject.SetActive(i < enrolled);
+            seat.student.gameObject.SetActive(i < enrolled && roster.Length > 0);
+        }
+    }
+    private void EnsureSeatCount(int count)
+    {
+        if (_seatPool.Count == 0)
+        {
+            _seatPool.AddRange(seats);
+        }
+
+        if (seats.Length == 0)
+        {
+            return;
+        }
+
+        var template = seats[0];
+        var studentIndex = template.student.transform.GetSiblingIndex();
+        while (_seatPool.Count < count)
+        {
+            var root = Instantiate(template.root, template.root.parent, false);
+            root.SetSiblingIndex(template.root.GetSiblingIndex() + _seatPool.Count);
+            var student = root.GetChild(studentIndex).GetComponent<Image>();
+            _seatPool.Add(new Seat { root = root, student = student });
         }
     }
 }

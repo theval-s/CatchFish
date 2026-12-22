@@ -26,10 +26,10 @@ public class SchoolView : MonoBehaviour
         _corridor.ShowSummary(laundering, reputation);
     }
 
-    public void ShowCourse(string id, string title)
+    public void ShowCourses(System.Collections.Generic.IReadOnlyList<SchoolClassData> courses)
     {
         EnsureCorridor();
-        _corridor.ShowCourse(id, title);
+        _corridor.ShowCourses(courses);
     }
 
     public void ShowClass(string title, string info, string hire, bool canHire, string student, bool canAdd,

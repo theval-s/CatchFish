@@ -102,11 +102,11 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
     private void Refresh()
     {
         _view.ShowSummary(_school.LaunderPerMinute, _school.RepPerMinute);
+        _view.ShowCourses(_school.Classes);
 
         foreach (var data in _school.Classes)
         {
-            var title = CourseTitle(data);
-            _view.ShowCourse(data.Id, title);
+            var title = data.Title;
             if (_view.SelectedClassId != data.Id)
             {
                 continue;
@@ -114,31 +114,18 @@ public class SchoolPresenter : IStartable, ITickable, IDisposable
 
             var state = _school.Get(data);
             var info = state.HasTutor
-                ? $"Ученики: {state.Students}/{data.MaxStudents}\n" +
-                  $"Отмывание: {data.LaunderAt(state.Students)} DR/мин, репутация +{data.RepAt(state.Students)}/мин"
-                : $"Нет преподавателя. С преподавателем: {data.LaunderBase} DR/мин, +{data.LaunderPerStudent} за ученика";
+                ? $"Students: {state.Students}/{data.MaxStudents}\n" +
+                  $"Laundering: {data.LaunderAt(state.Students)} DR/min, reputation +{data.RepAt(state.Students)}/min"
+                : $"No tutor. With a tutor: {data.LaunderBase} DR/min, +{data.LaunderPerStudent} per student";
             _view.ShowClass(title, info,
-                state.HasTutor ? null : $"Нанять преподавателя: {Price(data.TutorCost)}",
+                state.HasTutor ? null : $"Hire tutor: {ResourceNames.Price(data.TutorCost, _config)}",
                 _school.CanHire(data), !state.HasTutor ? null
-                    : _school.IsFull(data) ? "Класс заполнен"
-                    : $"Добавить ученика: {Price(_school.NextStudentCost(data))}",
+                    : _school.IsFull(data) ? "Class full"
+                    : $"Add student: {ResourceNames.Price(_school.NextStudentCost(data), _config)}",
                 _school.CanAddStudent(data), state.HasTutor, state.Students, data.MaxStudents,
                 state.HasTutor ? data.LaunderAt(state.Students) : 0,
                 state.HasTutor ? data.RepAt(state.Students) : 0);
         }
     }
 
-    private static string CourseTitle(SchoolClassData data)
-    {
-        switch (data.Id)
-        {
-            case "python": return "Python 33";
-            case "networks": return "NetSec";
-            case "carding": return "Кардинг";
-            default: return data.Title;
-        }
-    }
-
-    private string Price(System.Collections.Generic.IReadOnlyDictionary<string, int> amounts) =>
-        ResourceNames.Price(amounts, _config).Replace("free", "бесплатно").Replace(" gems", " алм.");
 }
