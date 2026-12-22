@@ -13,27 +13,22 @@ public class FishingResultsPresenter : IStartable, IDisposable
     private readonly FishingResultsView _view;
     private readonly FishingService _fishing;
     private readonly ConfigService _config;
-    private readonly SceneLoader _scenes;
+    private readonly IFishingResultsFlow _flow;
     private bool _leaving;
 
     public FishingResultsPresenter(FishingResultsView view, FishingService fishing, ConfigService config,
-        SceneLoader scenes)
+        IFishingResultsFlow flow)
     {
         _view = view;
         _fishing = fishing;
         _config = config;
-        _scenes = scenes;
+        _flow = flow;
     }
 
     public void Start()
     {
         _view.Hide();
-#if UNITY_EDITOR
-        if (OfflinePreview.Mode == PreviewMode.Fishing)
-        {
-            _view.SetPreviewMode();
-        }
-#endif
+        _view.SetContinueLabel(_flow.ContinueLabel);
         _fishing.RunCompleted += OnRunCompleted;
         _view.BackToHubClicked += OnBackToHub;
     }
@@ -52,12 +47,10 @@ public class FishingResultsPresenter : IStartable, IDisposable
         {
             notes.AppendLine("Not saved: the server didn't accept the run.");
         }
-#if UNITY_EDITOR
-        if (OfflinePreview.Mode != PreviewMode.None)
+        if (!string.IsNullOrEmpty(_flow.ResultsNotice))
         {
-            notes.AppendLine("Offline preview. No rewards saved.");
+            notes.AppendLine(_flow.ResultsNotice);
         }
-#endif
         if (session.BittenBy != null)
         {
             var shark = _config.GetFish(session.BittenBy);
@@ -95,29 +88,16 @@ public class FishingResultsPresenter : IStartable, IDisposable
         }
 
         _leaving = true;
-#if UNITY_EDITOR
-        if (OfflinePreview.Mode == PreviewMode.Fishing)
-        {
-            _ = ReplayPreviewAsync();
-            return;
-        }
-#endif
-        _ = _scenes.LoadAsync(SceneNames.Hub);
+        _ = ContinueAsync();
     }
 
-#if UNITY_EDITOR
-    private async Task ReplayPreviewAsync()
+    private async Task ContinueAsync()
     {
-        if (await _fishing.TryStartRunAsync())
-        {
-            await _scenes.LoadAsync(SceneNames.Fishing);
-        }
-        else
+        if (!await _flow.ContinueAsync())
         {
             _leaving = false;
         }
     }
-#endif
 
     private async Task ReturnToHubAsync()
     {

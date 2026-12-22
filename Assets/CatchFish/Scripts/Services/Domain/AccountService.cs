@@ -42,6 +42,8 @@ public class AccountService
     /// <summary>Raised after this device switched to the Google account's player and loaded its profile.</summary>
     public event Action PlayerSwitched;
 
+    public bool IsAvailable => _api.SupportsAccounts;
+
     public GoogleSignInState State { get; private set; }
 
     /// <summary>The linked Google account, or null for a guest.</summary>
@@ -68,7 +70,7 @@ public class AccountService
 
     public async Task StartGoogleAsync()
     {
-        if (State == GoogleSignInState.Waiting)
+        if (!IsAvailable || State == GoogleSignInState.Waiting)
         {
             return;
         }

@@ -38,7 +38,7 @@ public class AccountPresenter : IStartable, IDisposable
 
     private void OnOpened()
     {
-        if (_account.State == GoogleSignInState.Idle)
+        if (_account.IsAvailable && _account.State == GoogleSignInState.Idle)
         {
             _ = _account.LoadAsync();
         }
@@ -53,13 +53,11 @@ public class AccountPresenter : IStartable, IDisposable
 
     private void Refresh()
     {
-#if UNITY_EDITOR
-        if (OfflinePreview.Mode == PreviewMode.Hub)
+        if (!_account.IsAvailable)
         {
-            _view.Show("Offline preview: test progress is not saved. Google sign-in is unavailable.", true, false, false);
+            _view.Show("Account sign-in is unavailable in this session.", false, false, false);
             return;
         }
-#endif
         switch (_account.State)
         {
             case GoogleSignInState.Waiting:
