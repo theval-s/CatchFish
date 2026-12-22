@@ -15,27 +15,41 @@ public sealed class HomeApartmentVisuals : MonoBehaviour
 
     public void ShowLevel(int level)
     {
-        int visualLevel = Mathf.Clamp(level, 0, upgradedAmbience.Length);
+        var visualLevel = Mathf.Clamp(level, 0, upgradedAmbience.Length);
         if (_shownLevel == visualLevel)
+        {
             return;
+        }
 
         _shownLevel = visualLevel;
         foreach (var layer in khrushchyovkaAmbience)
+        {
             if (layer != null)
+            {
                 layer.SetActive(visualLevel == 0);
+            }
+        }
 
-        for (int i = 0; i < upgradedAmbience.Length; i++)
+        for (var i = 0; i < upgradedAmbience.Length; i++)
+        {
             if (upgradedAmbience[i] != null)
+            {
                 upgradedAmbience[i].SetActive(visualLevel == i + 1);
+            }
+        }
 
         if (couch == null || couchByLevel == null || couchByLevel.Length == 0)
+        {
             return;
+        }
 
         // Same fallback convention as HomeSkinCatalog, and preserve the original hit-test silhouette.
-        for (int i = Mathf.Min(visualLevel, couchByLevel.Length - 1); i >= 0; i--)
+        for (var i = Mathf.Min(visualLevel, couchByLevel.Length - 1); i >= 0; i--)
         {
             if (couchByLevel[i] == null)
+            {
                 continue;
+            }
             couch.sprite = couchByLevel[i];
             couch.alphaHitTestMinimumThreshold = couch.sprite.texture.isReadable ? 0.15f : 0f;
             break;

@@ -39,9 +39,13 @@ public class HomeObjectButtonView : MonoBehaviour
     public void Show(string title, string levelLine, int level)
     {
         if (nameText != null)
+        {
             nameText.text = title;
+        }
         if (levelText != null)
+        {
             levelText.text = levelLine;
+        }
         if (_skins != null)
         {
             picture.sprite = _skins.GetSprite(objectId, level);
@@ -49,16 +53,22 @@ public class HomeObjectButtonView : MonoBehaviour
             ResizeSpriteLayer();
             // Transparent pixels must not steal clicks from other layers.
             if (picture.raycastTarget && picture.sprite != null && picture.sprite.texture.isReadable)
+            {
                 picture.alphaHitTestMinimumThreshold = 0.15f;
+            }
         }
         if (_apartmentVisuals != null)
+        {
             _apartmentVisuals.ShowLevel(level);
+        }
     }
 
     private void ResizeSpriteLayer()
     {
         if (!sizeWithSprite || _baseSpriteSize == Vector2.zero || picture.sprite == null)
+        {
             return;
+        }
 
         var size = picture.sprite.rect.size;
         var ratio = new Vector2(size.x / _baseSpriteSize.x, size.y / _baseSpriteSize.y);

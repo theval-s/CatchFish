@@ -10,10 +10,14 @@ using Random = UnityEngine.Random;
 /// </summary>
 public class FishingController : MonoBehaviour
 {
+    private const float LiftWindupSeconds = 0.10f;
+    private const float LiftSeconds = 0.45f;
+    private const float HookSettleSeconds = 0.38f;
+
     [SerializeField] private Hook hook;
     [SerializeField] private FishSpawner spawner;
     [SerializeField] private CameraFollow cameraFollow;
-    [SerializeField] private Transform surface;
+    [SerializeField] private FishingSurfaceIntro surfaceIntro;
     [SerializeField] private FishingDrone drone;
 
     [Header("Descent")]
@@ -22,10 +26,6 @@ public class FishingController : MonoBehaviour
 
     [Header("Ascent")]
     [SerializeField] private float ascentSpeedMultiplier = 1.6f;
-
-    private const float LiftWindupSeconds = 0.10f;
-    private const float LiftSeconds = 0.45f;
-    private const float HookSettleSeconds = 0.38f;
 
     [Header("Camera")]
     [Tooltip("How far ahead of the hook the camera looks: below it while sinking, above it while rising.")]
@@ -47,7 +47,6 @@ public class FishingController : MonoBehaviour
     private FishingService _fishing;
     private Camera _camera;
     private FishingInput _input;
-    private FishingSurfaceIntro _surfaceIntro;
     private float _slowdownLeft;
     private float _lineSpeed;
     private float _fishGravity;
@@ -96,12 +95,11 @@ public class FishingController : MonoBehaviour
         _fishGravity = gravity * (Session.IsFirstRun ? firstRunGravityMultiplier : 1f);
         hook.ResetForRun(Session.Durability, Session.Capacity);
         spawner.SpawnOcean(Session.MaxDepth, !Session.IsFirstRun);
-        _surfaceIntro = surface != null ? surface.GetComponent<FishingSurfaceIntro>() : null;
-        if (_surfaceIntro != null)
+        if (surfaceIntro != null)
         {
             cameraFollow.TargetY = _camera.transform.position.y;
-            hook.LineAnchor = _surfaceIntro.RodTip;
-            _surfaceIntro.Begin(_camera, hook, spawner.HalfWidth);
+            hook.LineAnchor = surfaceIntro.RodTip;
+            surfaceIntro.Begin(_camera, hook, spawner.HalfWidth);
             IntroPlaying = true;
         }
     }
@@ -110,7 +108,7 @@ public class FishingController : MonoBehaviour
     {
         if (IntroPlaying)
         {
-            if (_surfaceIntro.Advance(Time.deltaTime))
+            if (surfaceIntro.Advance(Time.deltaTime))
             {
                 hook.SetTargetX(hook.transform.position.x, spawner.HalfWidth);
                 IntroPlaying = false;
@@ -118,9 +116,9 @@ public class FishingController : MonoBehaviour
             return;
         }
 
-        if (_surfaceIntro != null)
+        if (surfaceIntro != null)
         {
-            _surfaceIntro.Hover(Time.deltaTime);
+            surfaceIntro.Hover(Time.deltaTime);
         }
 
         if (Session.Phase == FishingPhase.Results &&
@@ -274,8 +272,8 @@ public class FishingController : MonoBehaviour
         {
             hook.SetDepth(0f);
             _liftStart = hook.transform.position;
-            _releasePoint = _surfaceIntro != null
-                ? _surfaceIntro.GetCatchReleasePoint()
+            _releasePoint = surfaceIntro != null
+                ? surfaceIntro.GetCatchReleasePoint()
                 : _liftStart + Vector3.up * 3f;
             _liftElapsed = 0f;
             Session.Phase = FishingPhase.Lifting;
@@ -290,9 +288,9 @@ public class FishingController : MonoBehaviour
         var windup = Mathf.SmoothStep(0f, 1f, _liftElapsed / LiftWindupSeconds);
         var progress = Mathf.Clamp01((_liftElapsed - LiftWindupSeconds) / LiftSeconds);
         var lift = Mathf.SmoothStep(0f, 1f, progress);
-        if (_surfaceIntro != null)
+        if (surfaceIntro != null)
         {
-            _surfaceIntro.LiftRod(windup, lift);
+            surfaceIntro.LiftRod(windup, lift);
         }
 
         // Caught fish are parented to the hook, so they arrive at the apex with it.
@@ -308,8 +306,8 @@ public class FishingController : MonoBehaviour
     {
         _settleElapsed = Mathf.Min(_settleElapsed + Time.deltaTime, HookSettleSeconds);
         var progress = Mathf.SmoothStep(0f, 1f, _settleElapsed / HookSettleSeconds);
-        var rest = _surfaceIntro != null
-            ? _surfaceIntro.SettleRod(progress)
+        var rest = surfaceIntro != null
+            ? surfaceIntro.SettleRod(progress)
             : _liftStart;
         hook.transform.position = Vector3.Lerp(_releasePoint, rest, progress);
     }
@@ -375,7 +373,10 @@ public class FishingController : MonoBehaviour
         if (!_endingShooting)
         {
             _endingShooting = true;
-            drone?.DepartIfVisible(_camera);
+            if (drone != null)
+        {
+            drone.DepartIfVisible(_camera);
+        }
             if (drone != null && drone.IsDeparting)
             {
                 cameraFollow.TargetY = _camera.transform.position.y;

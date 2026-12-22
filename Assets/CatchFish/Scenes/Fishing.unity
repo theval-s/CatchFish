@@ -602,6 +602,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1544972683144543390, guid: 514d356fdf0c6447984455fffe3ea0ef, type: 3}
   m_PrefabInstance: {fileID: 179498119}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &179498121 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1000, guid: 514d356fdf0c6447984455fffe3ea0ef, type: 3}
+  m_PrefabInstance: {fileID: 179498119}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e77351a52a88492086fad6fdd811c67e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &209635593
 GameObject:
   m_ObjectHideFlags: 0
@@ -785,7 +796,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Scenery
   waterMaterial: {fileID: 2100000, guid: a7daaed342504e97b0e29a5080190940, type: 2}
-  surface: {fileID: 179498120}
+  surfaceIntro: {fileID: 179498121}
   skyMaterial: {fileID: 2100000, guid: 05ac8283ed6e4efdb87e4689177626f9, type: 2}
   cloudMaterial: {fileID: 2100000, guid: 2b02d1611f06459c8f72c5c594178fd0, type: 2}
   cloudSprites:
@@ -813,7 +824,7 @@ MonoBehaviour:
   hook: {fileID: 458039365}
   spawner: {fileID: 1248247808}
   cameraFollow: {fileID: 519420033}
-  surface: {fileID: 179498120}
+  surfaceIntro: {fileID: 179498121}
   drone: {fileID: 240872243}
   hitSlowdownSeconds: 0.5
   hitSlowdownFactor: 0.35

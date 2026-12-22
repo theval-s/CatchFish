@@ -27,6 +27,7 @@ public class HubMenuView : MonoBehaviour
     private Vector3 _goFishingScale;
 
     public event Action GoFishingClicked;
+    public event Action TackleClicked;
 
     private void Awake()
     {
@@ -82,11 +83,9 @@ public class HubMenuView : MonoBehaviour
         }
     }
 
-    public void OpenTackle()
-    {
-        if (!_firstRunMode)
-            tacklePanel.SetActive(true);
-    }
+    public void OpenTackle() => TackleClicked?.Invoke();
+
+    public void ShowTackle() => tacklePanel.SetActive(true);
 
     public void CloseTackle() => tacklePanel.SetActive(false);
 

@@ -7,7 +7,7 @@ public class Scenery : MonoBehaviour
     private const float SurfaceHeadroom = 0.5f;
 
     [SerializeField] private Material waterMaterial;
-    [SerializeField] private Transform surface;
+    [SerializeField] private FishingSurfaceIntro surfaceIntro;
     [SerializeField] private Material skyMaterial;
     [SerializeField] private Material cloudMaterial;
     [SerializeField] private Sprite[] cloudSprites;
@@ -31,7 +31,6 @@ public class Scenery : MonoBehaviour
 
     private SpriteRenderer _water;
     private MaterialPropertyBlock _properties;
-    private FishingSurfaceIntro _van;
     private Camera _camera;
     private SpriteRenderer[] _clouds;
     private float[] _cloudSpeeds;
@@ -41,7 +40,6 @@ public class Scenery : MonoBehaviour
         _camera = Camera.main;
         _camera.backgroundColor = skyColor;
         CreateSky();
-        _van = surface != null ? surface.GetComponent<FishingSurfaceIntro>() : null;
         _water = Shapes.CreateBlock("Water", Color.white, new Vector2(Width, maxDepth + SurfaceHeadroom), transform, -10);
         _water.transform.position = Vector3.up * ((SurfaceHeadroom - maxDepth) * 0.5f);
         _water.sharedMaterial = waterMaterial;
@@ -56,12 +54,12 @@ public class Scenery : MonoBehaviour
     private void LateUpdate()
     {
         DriftClouds();
-        if (_van == null)
+        if (surfaceIntro == null)
         {
             return;
         }
 
-        _van.GetWaterImpacts(out var rear, out var front);
+        surfaceIntro.GetWaterImpacts(out var rear, out var front);
         _properties.SetVector(RearJet, rear);
         _properties.SetVector(FrontJet, front);
         _water.SetPropertyBlock(_properties);
