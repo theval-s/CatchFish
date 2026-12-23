@@ -117,3 +117,4 @@ InitTestScene*.unity*
 #Editor configs
 .idea/**
 .vsconfig
+Assets/Resources/GDKEditionAutoGen*
