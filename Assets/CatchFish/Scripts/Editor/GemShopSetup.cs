@@ -49,24 +49,22 @@ public static class GemShopSetup
             oldButton = gemsRow.Find("Shop Open Button");
         }
 
-        var shop = new GameObject("Shop", typeof(RectTransform));
-        var shopRect = (RectTransform)shop.transform;
-        shopRect.SetParent(canvas, false);
-        shopRect.anchorMin = new Vector2(0.5f, 0.5f);
-        shopRect.anchorMax = new Vector2(0.5f, 0.5f);
-        shopRect.pivot = new Vector2(0.5f, 0.5f);
-        shopRect.anchoredPosition = Vector2.zero;
-        shopRect.sizeDelta = Vector2.zero;
+        // The shop is a clone of the tackle panel's window, so the design matches.
+        // The panel is inactive in the scene, so inactive objects must be included.
+        var tackle = Object.FindAnyObjectByType<GearShopView>(FindObjectsInactive.Include);
+        var shop = Object.Instantiate(tackle.gameObject, canvas);
+        shop.name = "Shop";
+        Object.DestroyImmediate(shop.GetComponent<GearShopView>());
         var view = shop.AddComponent<ShopView>();
 
-        var popupItems = CreatePopup(shopRect, view);
+        var popupItems = StyleShopWindow(shop.transform, view);
         var openButton = CreateOpenButton((RectTransform)gemsRow, view);
-        AddCrossClose(shopRect, view);
         FixEnergyClose();
-        SetPrivate(view, "popup", shopRect.Find("Popup").gameObject);
+        SetPrivate(view, "popup", shop);
         SetPrivate(view, "openButton", openButton);
         SetPrivate(view, "itemPrefab", itemPrefab);
         SetPrivate(view, "itemContainer", popupItems);
+        shop.SetActive(false);
 
         var hubScope = Object.FindAnyObjectByType<HubScope>();
         if (hubScope == null)
@@ -87,47 +85,36 @@ public static class GemShopSetup
         Debug.Log("GemShopSetup: done");
     }
 
-    /// <summary>The shop closes with a cross in the corner, like the other popups: the cross of the
-    /// daily-reward popup is copied so the style matches.</summary>
-    private static void AddCrossClose(RectTransform shopRect, ShopView view)
+    /// <summary>Retitles the cloned tackle window, empties its list and points its cross at the shop.</summary>
+    private static RectTransform StyleShopWindow(Transform shop, ShopView view)
     {
-        var panel = shopRect.Find("Popup");
-        var old = panel.Find("Close Button");
-        if (old != null)
+        var window = shop.transform.Find("Window");
+        var items = window.Find("Items");
+        for (var i = items.childCount - 1; i >= 0; i--)
         {
-            Object.DestroyImmediate(old.gameObject);
+            Object.DestroyImmediate(items.GetChild(i).gameObject);
         }
 
-        var daily = Object.FindAnyObjectByType<DailyRewardView>();
-        var popup = ((GameObject)GetPrivate(daily, "popup")).transform;
-        Button source = null;
-        foreach (var button in daily.GetComponentsInChildren<Button>(true))
+        window.Find("Title").GetComponent<TextMeshProUGUI>().text = "Gem Shop";
+        var subtitle = window.Find("Subtitle");
+        if (subtitle != null)
         {
-            if (button.transform.IsChildOf(popup) && CallsMethod(button, "Close"))
-            {
-                source = button;
-                break;
-            }
+            subtitle.GetComponent<TextMeshProUGUI>().text = "Paid with gems";
         }
 
-        if (source == null)
-        {
-            Debug.LogWarning("GemShopSetup: no cross close button found on the daily reward popup");
-            return;
-        }
-
-        var copy = Object.Instantiate(source, panel);
-        copy.name = "Close Button";
-        var serialized = new SerializedObject(copy);
+        var close = window.Find("Close Button").GetComponent<Button>();
+        var serialized = new SerializedObject(close);
         serialized.FindProperty("m_OnClick.m_PersistentCalls.m_Calls").ClearArray();
         serialized.ApplyModifiedPropertiesWithoutUndo();
-        UnityEventTools.AddPersistentListener(copy.onClick, view.Close);
+        UnityEventTools.AddPersistentListener(close.onClick, view.Close);
+
+        return (RectTransform)items;
     }
 
     /// <summary>The energy popup's cross was wired to another view's Close, so it closed nothing.</summary>
     private static void FixEnergyClose()
     {
-        var energy = Object.FindAnyObjectByType<EnergyView>();
+        var energy = Object.FindAnyObjectByType<EnergyView>(FindObjectsInactive.Include);
         var popup = ((GameObject)GetPrivate(energy, "popup")).transform;
         foreach (var button in energy.GetComponentsInChildren<Button>(true))
         {
@@ -187,45 +174,6 @@ public static class GemShopSetup
         return prefab.GetComponent<ShopPackItemView>();
     }
 
-    private static RectTransform CreatePopup(RectTransform shopRect, ShopView view)
-    {
-        var panel = new GameObject("Popup", typeof(RectTransform), typeof(Image));
-        var panelRect = (RectTransform)panel.transform;
-        panelRect.SetParent(shopRect, false);
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.anchoredPosition = Vector2.zero;
-        panelRect.sizeDelta = new Vector2(760, 480);
-        panel.GetComponent<Image>().color = new Color(0.95f, 0.92f, 0.85f, 0.98f);
-
-        var layout = panel.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(24, 24, 20, 20);
-        layout.spacing = 12;
-        layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
-        layout.childControlWidth = true;
-        layout.childControlHeight = false;
-
-        var title = CreateText(panelRect, "Title", "GEM SHOP", 36, TextAlignmentOptions.Center);
-        title.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
-
-        var items = new GameObject("Items", typeof(RectTransform));
-        var itemsRect = (RectTransform)items.transform;
-        itemsRect.SetParent(panelRect, false);
-        var itemsLayout = items.AddComponent<VerticalLayoutGroup>();
-        itemsLayout.spacing = 8;
-        itemsLayout.childForceExpandWidth = true;
-        itemsLayout.childForceExpandHeight = false;
-        itemsLayout.childControlWidth = true;
-        itemsLayout.childControlHeight = false;
-        var itemsElement = items.AddComponent<LayoutElement>();
-        itemsElement.flexibleHeight = 1;
-        itemsElement.preferredHeight = 320;
-
-        panel.SetActive(false);
-        return itemsRect;
-    }
 
     private static Button CreateOpenButton(RectTransform gemsRow, ShopView view)
     {
@@ -242,18 +190,5 @@ public static class GemShopSetup
         return button;
     }
 
-    private static TextMeshProUGUI CreateText(Transform parent, string name, string text, int size,
-        TextAlignmentOptions alignment)
-    {
-        var holder = new GameObject(name, typeof(RectTransform));
-        var rect = (RectTransform)holder.transform;
-        rect.SetParent(parent, false);
-        var tmp = holder.AddComponent<TextMeshProUGUI>();
-        tmp.text = text;
-        tmp.fontSize = size;
-        tmp.alignment = alignment;
-        tmp.color = new Color(0.23f, 0.13f, 0.13f);
-        return tmp;
-    }
 
 }
