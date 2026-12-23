@@ -13,6 +13,10 @@ public class FishingResultsView : MonoBehaviour
     [SerializeField] private TMP_Text earnedText;
     [SerializeField] private TMP_Text collectedText;
 
+    [SerializeField] private TMP_Text continueText;
+
+    public void SetContinueLabel(string label) => continueText.text = label;
+
     public event Action BackToHubClicked;
 
     public void Hide() => panel.SetActive(false);

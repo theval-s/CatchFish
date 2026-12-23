@@ -6,6 +6,13 @@ public class BootstrapScope : LifetimeScope
 {
     protected override void Configure(IContainerBuilder builder)
     {
+#if UNITY_EDITOR
+        if (OfflinePreview.Mode != PreviewMode.None)
+        {
+            builder.RegisterEntryPoint<OfflinePreview>();
+            return;
+        }
+#endif
         builder.RegisterEntryPoint<BootstrapFlow>();
     }
 }

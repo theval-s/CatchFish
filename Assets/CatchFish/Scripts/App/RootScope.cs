@@ -28,7 +28,19 @@ public class RootScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
         // Infrastructure
-        builder.Register<HttpApiClient>(Lifetime.Singleton).As<IApiClient>().WithParameter("baseUrl", serverUrl);
+#if UNITY_EDITOR
+        if (OfflinePreview.Mode != PreviewMode.None)
+        {
+            builder.RegisterInstance<IApiClient>(new OfflinePreviewApi(OfflinePreview.Mode));
+            builder.Register<PreviewFishingResultsFlow>(Lifetime.Singleton).As<IFishingResultsFlow>()
+                .WithParameter(OfflinePreview.Mode);
+        }
+        else
+#endif
+        {
+            builder.Register<FishingResultsFlow>(Lifetime.Singleton).As<IFishingResultsFlow>();
+            builder.Register<HttpApiClient>(Lifetime.Singleton).As<IApiClient>().WithParameter("baseUrl", serverUrl);
+        }
         builder.Register<ConfigService>(Lifetime.Singleton);
         builder.Register<ServerTimeService>(Lifetime.Singleton);
         builder.Register<ProfileSyncService>(Lifetime.Singleton);

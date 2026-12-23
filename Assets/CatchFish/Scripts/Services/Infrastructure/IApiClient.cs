@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 /// </summary>
 public interface IApiClient
 {
+    bool SupportsAccounts { get; }
+
     /// <summary>
     /// Signs in as this device's guest, creating one on the first launch. Throws
     /// <see cref="ApiException.AccountNotFound"/> if the server doesn't know the stored guest.

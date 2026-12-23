@@ -13,21 +13,22 @@ public class FishingResultsPresenter : IStartable, IDisposable
     private readonly FishingResultsView _view;
     private readonly FishingService _fishing;
     private readonly ConfigService _config;
-    private readonly SceneLoader _scenes;
+    private readonly IFishingResultsFlow _flow;
     private bool _leaving;
 
     public FishingResultsPresenter(FishingResultsView view, FishingService fishing, ConfigService config,
-        SceneLoader scenes)
+        IFishingResultsFlow flow)
     {
         _view = view;
         _fishing = fishing;
         _config = config;
-        _scenes = scenes;
+        _flow = flow;
     }
 
     public void Start()
     {
         _view.Hide();
+        _view.SetContinueLabel(_flow.ContinueLabel);
         _fishing.RunCompleted += OnRunCompleted;
         _view.BackToHubClicked += OnBackToHub;
     }
@@ -46,6 +47,10 @@ public class FishingResultsPresenter : IStartable, IDisposable
         {
             notes.AppendLine("Not saved: the server didn't accept the run.");
         }
+        if (!string.IsNullOrEmpty(_flow.ResultsNotice))
+        {
+            notes.AppendLine(_flow.ResultsNotice);
+        }
         if (session.BittenBy != null)
         {
             var shark = _config.GetFish(session.BittenBy);
@@ -54,6 +59,10 @@ public class FishingResultsPresenter : IStartable, IDisposable
         if (session.Destroyed > 0)
         {
             notes.AppendLine($"Blown up: {session.Destroyed} fish");
+        }
+        if (session.StolenByDrone)
+        {
+            notes.AppendLine("The spy drone stole a fish.");
         }
         var shocked = session.ShockedFish.Values.Sum();
         if (shocked > 0)
@@ -79,7 +88,15 @@ public class FishingResultsPresenter : IStartable, IDisposable
         }
 
         _leaving = true;
-        _ = _scenes.LoadAsync(SceneNames.Hub);
+        _ = ContinueAsync();
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (!await _flow.ContinueAsync())
+        {
+            _leaving = false;
+        }
     }
 
     private async Task ReturnToHubAsync()

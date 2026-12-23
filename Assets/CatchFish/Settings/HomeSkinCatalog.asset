@@ -15,14 +15,30 @@ MonoBehaviour:
   placeholder: {fileID: 21300000, guid: bca352d85677c412f98a904029e7d21d, type: 3}
   skins:
   - objectId: wife
-    levelSprites: []
-    color: {r: 0.95, g: 0.6, b: 0.75, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 3c13b6f4f4564b5bb3d5cfd831181b25, type: 3}
+    - {fileID: 21300000, guid: fc11e265a61a411f996a35362acb34e7, type: 3}
+    - {fileID: 21300000, guid: 015b04cc05e342e49df9a0cc2af88e66, type: 3}
+    - {fileID: 21300000, guid: a0c513875e7c4b10b4a6f5bcba8dc536, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: son
-    levelSprites: []
-    color: {r: 0.45, g: 0.65, b: 0.95, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 9cd45c7cf5d14147a793f4f1ab406e35, type: 3}
+    - {fileID: 21300000, guid: 2e367359411c454f800cbb1bae7340a6, type: 3}
+    - {fileID: 21300000, guid: ae7ce3cfae3e42649c7d87719fdbbd01, type: 3}
+    - {fileID: 21300000, guid: b6fbbf5763ca40faa4653189e8c2eff8, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: pug
-    levelSprites: []
-    color: {r: 0.85, g: 0.7, b: 0.45, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 9e63760cf3814c3cb1cee38978e5a77d, type: 3}
+    - {fileID: 21300000, guid: b147551c149f44abb3cfccbc8b5eb7f1, type: 3}
+    - {fileID: 21300000, guid: 0ae0660a96ac42e088f18df21a3f8f36, type: 3}
+    - {fileID: 21300000, guid: b14f3267967e47e0acab5897415863a8, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}
   - objectId: apartment
-    levelSprites: []
-    color: {r: 0.7, g: 0.72, b: 0.75, a: 1}
+    levelSprites:
+    - {fileID: 21300000, guid: 390b163e5e044810a98fe4436789d3dd, type: 3}
+    - {fileID: 21300000, guid: 1c409338f4004a25b345814605f238e7, type: 3}
+    - {fileID: 21300000, guid: 119af034ad1b4f67a2bea6888ebd1582, type: 3}
+    - {fileID: 21300000, guid: 5b051962dcee444ca44f882631c9654a, type: 3}
+    color: {r: 1, g: 1, b: 1, a: 1}

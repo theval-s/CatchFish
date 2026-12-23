@@ -11,6 +11,7 @@ using UnityEngine.Networking;
 /// </summary>
 public class HttpApiClient : IApiClient
 {
+    public bool SupportsAccounts => true;
     private const string GuestSecretKey = "CatchFish.GuestSecret";
     // Where the first server version's token was kept; that server turned it into a guest secret.
     private const string OldTokenKey = "CatchFish.ServerToken";

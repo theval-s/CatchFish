@@ -34,7 +34,7 @@ public class FishingHudPresenter : IStartable, ITickable, IDisposable
             return;
         }
 
-        var running = session.Phase != FishingPhase.Results;
+        var running = !_controller.IntroPlaying && session.Phase != FishingPhase.Results;
         _view.SetVisible(running);
         if (!running)
         {
@@ -42,7 +42,8 @@ public class FishingHudPresenter : IStartable, ITickable, IDisposable
         }
 
         var hook = _controller.Hook;
-        _view.Show(PhaseHint(session.Phase), hook.Depth, session.MaxDepth, Mathf.Max(0, hook.HitsLeft),
+        var hint = _controller.DronePullingFish ? "Shoot the fish in the beam!" : PhaseHint(session.Phase);
+        _view.Show(hint, Mathf.Max(0f, hook.Depth), session.MaxDepth, Mathf.Max(0, hook.HitsLeft),
             hook.Caught.Count, hook.Capacity, session.Earnings);
     }
 
@@ -57,6 +58,7 @@ public class FishingHudPresenter : IStartable, ITickable, IDisposable
         {
             case FishingPhase.Descent: return "Dodge the fish!";
             case FishingPhase.Ascent: return "Catch the fish!";
+            case FishingPhase.Lifting: return "Lifting the catch...";
             default: return "Shoot them!";
         }
     }

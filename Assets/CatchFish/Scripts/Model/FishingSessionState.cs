@@ -6,6 +6,7 @@ public enum FishingPhase
     Ascent,   // hook rises, catch fish
     Shooting, // catch flies up, shoot it for money
     Results,  // run summary
+    Lifting,  // pull the catch into the air before releasing it
 }
 
 /// <summary>
@@ -28,6 +29,7 @@ public class FishingSessionState
     public int Shot { get; set; }
     public int Lost { get; set; }
     public int Earnings { get; set; }
+    public bool StolenByDrone { get; set; }
 
     /// <summary>Airborne fish blown up by a bomb fish.</summary>
     public int Destroyed { get; set; }

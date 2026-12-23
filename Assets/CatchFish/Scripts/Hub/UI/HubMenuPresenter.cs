@@ -30,6 +30,7 @@ public class HubMenuPresenter : IStartable, IDisposable
         _view.SetSchoolVisible(_config.IsSchoolEnabled);
         _view.SetFirstRunMode(_fishing.IsFirstRun);
         _view.GoFishingClicked += OnGoFishing;
+        _view.TackleClicked += OnTackle;
         _quests.Changed += RefreshBadge;
         RefreshBadge();
     }
@@ -37,6 +38,7 @@ public class HubMenuPresenter : IStartable, IDisposable
     public void Dispose()
     {
         _view.GoFishingClicked -= OnGoFishing;
+        _view.TackleClicked -= OnTackle;
         _quests.Changed -= RefreshBadge;
     }
 
@@ -61,6 +63,14 @@ public class HubMenuPresenter : IStartable, IDisposable
         if (started)
         {
             _ = _scenes.LoadAsync(SceneNames.Fishing);
+        }
+    }
+
+    private void OnTackle()
+    {
+        if (!_fishing.IsFirstRun)
+        {
+            _view.ShowTackle();
         }
     }
 

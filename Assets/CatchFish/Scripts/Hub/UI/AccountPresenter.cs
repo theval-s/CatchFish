@@ -38,7 +38,7 @@ public class AccountPresenter : IStartable, IDisposable
 
     private void OnOpened()
     {
-        if (_account.State == GoogleSignInState.Idle)
+        if (_account.IsAvailable && _account.State == GoogleSignInState.Idle)
         {
             _ = _account.LoadAsync();
         }
@@ -53,6 +53,11 @@ public class AccountPresenter : IStartable, IDisposable
 
     private void Refresh()
     {
+        if (!_account.IsAvailable)
+        {
+            _view.Show("Account sign-in is unavailable in this session.", false, false, false);
+            return;
+        }
         switch (_account.State)
         {
             case GoogleSignInState.Waiting:

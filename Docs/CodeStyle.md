@@ -40,6 +40,7 @@ A short list of what we do right now. It will change as the project grows. If so
 
 ## Unity
 
+- Use the installed Editor version specified in `ProjectSettings/ProjectVersion.txt` (currently Unity 6000.6.4f1). Do not upgrade the Editor unless explicitly requested.
 - Inspector fields are `[SerializeField] private`, not `public`. If another script needs the value, add a read-only property.
 - Link objects in the Inspector (`[SerializeField] private Hook hook;`) instead of `GameObject.Find`.
 - Use `[Header]` and `[Tooltip]` on balance numbers so they're easy to tweak.
