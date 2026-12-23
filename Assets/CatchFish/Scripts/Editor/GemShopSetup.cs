@@ -42,6 +42,13 @@ public static class GemShopSetup
             Object.DestroyImmediate(old.gameObject);
         }
 
+        var oldButton = gemsRow.Find("Shop Open Button");
+        while (oldButton != null)
+        {
+            Object.DestroyImmediate(oldButton.gameObject);
+            oldButton = gemsRow.Find("Shop Open Button");
+        }
+
         var shop = new GameObject("Shop", typeof(RectTransform));
         var shopRect = (RectTransform)shop.transform;
         shopRect.SetParent(canvas, false);
