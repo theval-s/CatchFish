@@ -42,6 +42,9 @@ public interface IApiClient
 
     Task<GameState> BuyGearAsync(string gearId);
 
+    /// <summary>Gems for the pack's rewards (see <see cref="ShopService"/>); 409 not_enough_resources without the gems.</summary>
+    Task<GameState> BuyShopPackAsync(string packId);
+
     Task<GameState> CompleteQuestAsync(int questId);
 
     /// <summary>Sets <see cref="GameState.ActiveRun"/>.</summary>

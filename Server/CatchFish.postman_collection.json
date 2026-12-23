@@ -391,6 +391,29 @@
           }
         },
         {
+          "name": "Buy shop pack",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/shop/buy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packId\": \"cash_small\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Gems for a pack of dirty rubles (or anything the pack's rewards map has)."
+          }
+        },
+        {
           "name": "Complete quest",
           "request": {
             "method": "POST",
@@ -601,7 +624,7 @@
             "url": "{{baseUrl}}/dev/config/features",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"school\": true,\n  \"home\": true,\n  \"dailyRewards\": true\n}",
+              "raw": "{\n  \"school\": true,\n  \"home\": true,\n  \"dailyRewards\": true,\n  \"shop\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"

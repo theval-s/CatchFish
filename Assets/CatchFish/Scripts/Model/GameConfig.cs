@@ -20,6 +20,9 @@ public class GameConfig
     public SchoolConfig School { get; set; } = new SchoolConfig();
     public List<HomeObjectData> Home { get; set; } = new List<HomeObjectData>();
 
+    /// <summary>Packs the player buys with gems; the server owns the purchase (see <see cref="ShopService"/>).</summary>
+    public List<ShopPack> Shop { get; set; } = new List<ShopPack>();
+
     /// <summary>What one gem pays for when a home upgrade is short of laundered rubles.</summary>
     public int LrPerGem { get; set; } = 50;
 
@@ -33,6 +36,7 @@ public class FeatureFlags
     public bool School { get; set; } = true;
     public bool Home { get; set; } = true;
     public bool DailyRewards { get; set; } = true;
+    public bool Shop { get; set; } = true;
 }
 
 /// <summary>One line of a story dialog; an empty speaker is the narrator.</summary>
@@ -105,6 +109,18 @@ public class EnergyConfig
     public int RegenMinutes { get; set; } = 20;
     public int RunCost { get; set; } = 1;
     public int RefillGems { get; set; } = 10;
+}
+
+/// <summary>A shop pack: pay <see cref="Gems"/> gems, get <see cref="Rewards"/> (the same resource
+/// map as the daily track; never gems — that's what the player pays with).</summary>
+public class ShopPack
+{
+    public string Id { get; set; }
+    public string Title { get; set; }
+    public int Gems { get; set; }
+
+    /// <summary>Resource id → amount.</summary>
+    public Dictionary<string, int> Rewards { get; set; } = new Dictionary<string, int>();
 }
 
 /// <summary>The school: classes that launder dirty rubles and earn reputation every minute.</summary>

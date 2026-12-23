@@ -104,6 +104,17 @@ struct FeatureFlags
     bool school = true;
     bool home = true;
     bool dailyRewards = true;
+    bool shop = true;
+};
+
+/// A shop pack: the player pays gems and gets the rewards, the same resource map as the daily track.
+struct ShopPack
+{
+    std::string id;
+    std::string title;
+    int gems = 0;
+    // Resource id → amount. Can't contain "gems": trading gems for gems makes no sense.
+    std::map<std::string, int> rewards;
 };
 
 struct GameConfig
@@ -117,6 +128,7 @@ struct GameConfig
     EnergyConfig energy;
     SchoolConfig school;
     std::vector<HomeObjectData> home;
+    std::vector<ShopPack> shop;
     // What one gem pays for when an upgrade is short of laundered rubles.
     int lrPerGem = 50;
 };
@@ -131,9 +143,10 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SchoolClassData, id, tutorCost, 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SchoolConfig, offlineCapMinutes, classes)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HomeLevelData, requiredProgressSteps, progressCost, prerequisiteQuests)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HomeObjectData, id, levels)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(FeatureFlags, school, home, dailyRewards)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(FeatureFlags, school, home, dailyRewards, shop)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ShopPack, id, title, gems, rewards)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GameConfig, features, fish, quests, startingQuests, gear, dailyRewards, energy, school,
-    home, lrPerGem)
+    home, shop, lrPerGem)
 
 // ---------- Profile: the server owns it, so every field is here ----------
 
