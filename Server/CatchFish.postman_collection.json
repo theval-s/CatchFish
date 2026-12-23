@@ -347,6 +347,28 @@
           }
         },
         {
+          "name": "Change nickname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/profile/nickname",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Captain Hook\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Buy gear",
           "request": {
             "method": "POST",

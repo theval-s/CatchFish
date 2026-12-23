@@ -139,6 +139,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GameConfig, features, fish, ques
 
 struct PlayerState
 {
+    // Shown to the player; changed with POST /profile/nickname. Not unique.
+    std::string nickname;
     int runsCompleted = 0;
     int gems = 0;
     int launderedRubles = 0;
@@ -217,7 +219,7 @@ struct GameState
     std::string savedAt;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PlayerState, runsCompleted, gems, launderedRubles, dirtyRubles, reputation, fishCollection)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(PlayerState, nickname, runsCompleted, gems, launderedRubles, dirtyRubles, reputation, fishCollection)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(QuestProgressState, active, completed)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UpgradeProgressState, gearLevels)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ActiveRunState, id, startedAt, maxDepth, capacity)

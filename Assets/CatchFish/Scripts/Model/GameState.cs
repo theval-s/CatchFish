@@ -27,9 +27,12 @@ public class GameState
     public DateTime SavedAt { get; set; }
 }
 
-/// <summary>Currencies, the fish collection and how many fishing runs were finished.</summary>
+/// <summary>The nickname, currencies, the fish collection and how many fishing runs were finished.</summary>
 public class PlayerState
 {
+    /// <summary>Shown to the player; the server gives every profile one ("Fisher1234") until they change it.</summary>
+    public string Nickname { get; set; } = "";
+
     public int RunsCompleted { get; set; }
     public int Gems { get; set; }
     public int LaunderedRubles { get; set; }

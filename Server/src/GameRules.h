@@ -18,7 +18,7 @@ public:
 
     /// Brings a profile up to date with a config that may have changed since it was saved and with
     /// the time: opens auto-start quests, drops open quests that no longer exist, regenerates energy,
-    /// pays out the school.
+    /// pays out the school. A profile without a nickname gets a random one ("Fisher" and four digits).
     /// True if anything changed.
     bool Refresh(GameState& state, Clock::time_point now) const;
 
@@ -32,6 +32,10 @@ public:
     void AddStudent(GameState& state, const std::string& classId) const;
     void UpgradeHome(GameState& state, const std::string& objectId, bool useGems) const;
     void LevelUpHome(GameState& state, const std::string& objectId) const;
+
+    /// Trims the spaces around it and checks it: 3–16 characters, English letters, digits, spaces, `_` and `-`,
+    /// no two spaces in a row. ApiError 400 invalid_nickname otherwise.
+    void SetNickname(GameState& state, const std::string& nickname) const;
 
 private:
     void Validate() const;

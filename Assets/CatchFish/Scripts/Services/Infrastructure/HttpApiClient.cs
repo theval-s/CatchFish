@@ -118,6 +118,9 @@ public class HttpApiClient : IApiClient
     public Task<GameState> LevelUpHomeAsync(string objectId) =>
         SendSignedInAsync<GameState>("POST", "/home/levelup", new { objectId });
 
+    public Task<GameState> SetNicknameAsync(string nickname) =>
+        SendSignedInAsync<GameState>("POST", "/profile/nickname", new { nickname });
+
     private async Task<T> SendSignedInAsync<T>(string method, string path, object body = null)
     {
         if (_session == null)

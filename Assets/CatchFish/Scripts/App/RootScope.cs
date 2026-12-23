@@ -58,5 +58,6 @@ public class RootScope : LifetimeScope
         builder.Register<SchoolService>(Lifetime.Singleton);
         builder.Register<HomeService>(Lifetime.Singleton);
         builder.Register<AccountService>(Lifetime.Singleton);
+        builder.Register<NicknameService>(Lifetime.Singleton);
     }
 }

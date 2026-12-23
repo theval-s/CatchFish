@@ -61,4 +61,7 @@ public interface IApiClient
     Task<GameState> UpgradeHomeAsync(string objectId, bool useGems);
 
     Task<GameState> LevelUpHomeAsync(string objectId);
+
+    /// <summary>The server trims and checks it (see <see cref="NicknameService.Validate"/>).</summary>
+    Task<GameState> SetNicknameAsync(string nickname);
 }

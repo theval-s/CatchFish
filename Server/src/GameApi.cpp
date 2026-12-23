@@ -341,4 +341,9 @@ void AddGameRoutes(httplib::Server& server, App& app)
     {
         rules.LevelUpHome(state, body.at("objectId").get<std::string>());
     }));
+
+    server.Post("/profile/nickname", profileAction([](GameState& state, const json& body, const GameRules& rules, Clock::time_point)
+    {
+        rules.SetNickname(state, body.at("nickname").get<std::string>());
+    }));
 }

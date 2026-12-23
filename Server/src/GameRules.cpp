@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <iterator>
+#include <random>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -24,10 +25,27 @@ namespace
     const char* const LineLength = "lineLength";
     const char* const HookCapacity = "hookCapacity";
 
+    constexpr std::size_t MinNicknameLength = 3;
+    constexpr std::size_t MaxNicknameLength = 16;
+
     // The client reads all four, so a config without one of them would break the game.
     const char* const RequiredGear[] = {"lineLength", "lineDurability", "hookCapacity", "reelSpeed"};
 
     // ---------- Resources by id, like the client's PlayerState.GetResource / SetResource ----------
+
+    // ASCII only: the game's UI fonts and texts are English.
+    bool IsNicknameChar(char c)
+    {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '_'
+            || c == '-';
+    }
+
+    std::string DefaultNickname()
+    {
+        std::random_device source;
+        const auto digits = std::to_string(1000 + source() % 9000);
+        return "Fisher" + digits;
+    }
 
     bool IsCurrency(const std::string& id)
     {
@@ -180,6 +198,13 @@ GameState GameRules::CreateProfile(Clock::time_point now) const
 
 bool GameRules::Refresh(GameState& state, Clock::time_point now) const
 {
+    // Profiles from before nicknames, and new ones.
+    const auto nicknamed = state.player.nickname.empty();
+    if (nicknamed)
+    {
+        state.player.nickname = DefaultNickname();
+    }
+
     const auto energyChanged = SettleEnergy(state, now);
     const auto schoolChanged = SettleSchool(state, now);
 
@@ -199,7 +224,7 @@ bool GameRules::Refresh(GameState& state, Clock::time_point now) const
         }
     }
 
-    return progress.active != before || energyChanged || schoolChanged;
+    return progress.active != before || energyChanged || schoolChanged || nicknamed;
 }
 
 bool GameRules::SettleSchool(GameState& state, Clock::time_point now) const
@@ -464,6 +489,27 @@ void GameRules::LevelUpHome(GameState& state, const std::string& objectId) const
 
     object.level++;
     object.steps = 0;
+}
+
+void GameRules::SetNickname(GameState& state, const std::string& nickname) const
+{
+    const auto first = nickname.find_first_not_of(' ');
+    const auto trimmed = first == std::string::npos ? std::string() : nickname.substr(first, nickname.find_last_not_of(' ') - first + 1);
+    if (trimmed.size() < MinNicknameLength || trimmed.size() > MaxNicknameLength)
+    {
+        throw ApiError(400, "invalid_nickname", "a nickname is " + std::to_string(MinNicknameLength) + " to "
+            + std::to_string(MaxNicknameLength) + " characters");
+    }
+    if (!std::all_of(trimmed.begin(), trimmed.end(), IsNicknameChar))
+    {
+        throw ApiError(400, "invalid_nickname", "only English letters, digits, spaces, _ and - are allowed");
+    }
+    if (trimmed.find("  ") != std::string::npos)
+    {
+        throw ApiError(400, "invalid_nickname", "no two spaces in a row");
+    }
+
+    state.player.nickname = trimmed;
 }
 
 bool GameRules::QuestsDone(const GameState& state, const HomeLevelData& level) const

@@ -274,6 +274,7 @@ Everything except `/config`, `/time`, `/auth/guest…` and `/auth/google…` nee
 | `POST` | `/school/student` | `{ "classId": string }` | `GameState` |
 | `POST` | `/home/upgrade` | `{ "objectId": string, "useGems": bool }` | `GameState` |
 | `POST` | `/home/levelup` | `{ "objectId": string }` | `GameState` |
+| `POST` | `/profile/nickname` | `{ "nickname": string }` | `GameState` |
 
 Dev API, every request with the header `X-Dev-Key: <key>`:
 
@@ -289,7 +290,7 @@ Dev API, every request with the header `X-Dev-Key: <key>`:
 | `DELETE` | `/dev/config/experiments/{id}` | | Ends the experiment; players keep their variant for reports |
 | `GET` | `/dev/experiments` | | Reports for every running experiment (players, runs, quests, currencies, day-1 retention) |
 | `GET` | `/dev/experiments/{id}` | | Report for one experiment (also works after it has ended) |
-| `GET` | `/dev/players?limit=50` | | Recently active players: id, dates, runs, `dr` |
+| `GET` | `/dev/players?limit=50` | | Recently active players: id, nickname, dates, runs, `dr` |
 | `GET` | `/dev/players/{id}` | | Their `GameState` |
 | `PUT` | `/dev/players/{id}/experiments/{id}` | `{ "variant": string }` | Puts a player in a specific variant (takes effect on next `/config` fetch) |
 | `PUT` | `/dev/players/{id}` | a `GameState` | Replaces it: GET, edit, PUT back |
@@ -300,6 +301,7 @@ The config changes answer with the new config. Errors come back as `{ "error": c
 |-|-|-|
 | 400 | `bad_request` | Malformed JSON or a missing field |
 | 400 | `unknown_gear`, `unknown_quest`, `unknown_fish`, `unknown_class`, `unknown_home_object` | The id isn't in the config |
+| 400 | `invalid_nickname` | The nickname breaks the rules (see Rules); `message` says which |
 | 400 | `invalid_run` | The run's results aren't possible with its gear (see Rules) |
 | 400 | `invalid_config` | A dev change would break the config; `message` says how |
 | 401 | `unauthorized` | No session token, or an unknown one |
@@ -333,7 +335,10 @@ The config changes answer with the new config. Errors come back as `{ "error": c
   everything else at zero.
 - **Every request with a profile** first brings it up to date with the config and the time: auto-start quests
   the player hasn't done are opened, open quests that no longer exist are dropped, energy regenerates,
-  the school pays out.
+  the school pays out, and a profile without a nickname gets a random one (`Fisher` and four digits).
+- **Nickname** (`player.nickname`): the spaces around it are trimmed, then it must be 3–16 characters of English
+  letters, digits, spaces, `_` and `-`, with no two spaces in a row. Nicknames aren't unique and can be changed
+  any time for free.
 - **Energy** (`energy` in the config: `max`, `regenMinutes`, `runCost`, `refillGems`): a profile starts full.
   Below `max`, one point comes back every `regenMinutes` after `energy.updatedAt`; at `max` the timer stops,
   and the run that spends from full restarts it. Refill: spends `refillGems` gems and fills it up.

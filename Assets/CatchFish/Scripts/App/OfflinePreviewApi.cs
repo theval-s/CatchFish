@@ -21,6 +21,7 @@ internal sealed class OfflinePreviewApi : IApiClient
         var configPath = Path.Combine(Application.dataPath, "..", "Server", "content", "game_config.json");
         _config = Json.Deserialize<GameConfig>(File.ReadAllText(configPath));
         _profile.Player.RunsCompleted = 1;
+        _profile.Player.Nickname = "Preview";
         _profile.Energy.Amount = _config.Energy.Max;
         _profile.Energy.UpdatedAt = DateTime.UtcNow;
         if (_mode == PreviewMode.Hub)
@@ -91,6 +92,13 @@ internal sealed class OfflinePreviewApi : IApiClient
         var state = HomeState(objectId);
         state.Level++;
         state.Steps = 0;
+        return LoadProfileAsync();
+    }
+
+    // Lets the UI be tried out; the real rules are on the server.
+    public Task<GameState> SetNicknameAsync(string nickname)
+    {
+        _profile.Player.Nickname = nickname.Trim();
         return LoadProfileAsync();
     }
 

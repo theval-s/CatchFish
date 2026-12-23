@@ -259,6 +259,7 @@ void AddDevRoutes(httplib::Server& server, App& app)
         {
             list.push_back({
                 {"playerId", row.id},
+                {"nickname", row.profile.player.nickname},
                 {"createdAt", row.createdAt},
                 {"updatedAt", row.updatedAt},
                 {"runsCompleted", row.profile.player.runsCompleted},
