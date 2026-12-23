@@ -15,7 +15,6 @@ public static class GemShopSetup
     private const System.Reflection.BindingFlags PrivateInstance =
         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
 
-    [MenuItem("Tools/Set Up Gem Shop")]
     public static void Setup()
     {
         var scene = EditorSceneManager.OpenScene(ScenePath);
