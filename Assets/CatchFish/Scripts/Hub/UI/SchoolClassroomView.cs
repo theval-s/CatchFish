@@ -44,7 +44,7 @@ public sealed class SchoolClassroomView : MonoBehaviour
 
         teacher.gameObject.SetActive(hasTutor && teacher.sprite != null);
         boardStatus.text = hasTutor
-            ? $"Students: {students}/{capacity}\n{NumberFormat.Short(laundering)} DR/min  вЂў  +{NumberFormat.Short(reputation)}/min"
+            ? $"Students: {students}/{capacity}\n{NumberFormat.Short(laundering)} DR/min  •  +{NumberFormat.Short(reputation)}/min"
             : $"Students: {students}/{capacity}\nNo tutor";
         UpdateSeats(id, students, capacity);
     }
