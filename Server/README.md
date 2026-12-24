@@ -105,7 +105,7 @@ one with a `version`, and the dev API changes it without a restart:
   done it, and a deleted quest disappears from players' open quests. The client reads the config once at startup,
   so it shows a change after a restart.
 
-**Feature flags** (`features` in the config: `school`, `home`, `dailyRewards`; missing = `true`) turn whole systems
+**Feature flags** (`features` in the config: `school`, `home`, `dailyRewards`, `shop`; missing = `true`) turn whole systems
 on or off without a client update. When a flag is `false`, the server refuses its actions with `403 feature_off`
 (and the school stops accruing unpaid time), and the client hides its UI.
 
@@ -265,6 +265,7 @@ Everything except `/config`, `/time`, `/auth/guest…` and `/auth/google…` nee
 | `GET` | `/account` | | `{ "playerId", "google": email \| null }` |
 | `GET` | `/profile` | | `GameState` |
 | `POST` | `/gear/buy` | `{ "gearId": string }` | `GameState` |
+| `POST` | `/shop/buy` | `{ "packId": string }` | `GameState` |
 | `POST` | `/quests/complete` | `{ "questId": int }` | `GameState` |
 | `POST` | `/runs/start` | | `GameState` with `activeRun` set |
 | `POST` | `/runs/complete` | `{ "runId": string, "shotFish": { fishId: count }, "shockedFish": { fishId: count }, "bittenBy": fishId \| null }` | `GameState` with `activeRun` null |
@@ -285,7 +286,7 @@ Dev API, every request with the header `X-Dev-Key: <key>`:
 | `PUT` | `/dev/config/daily` | `{ "utcOffsetHours", "days": [ { resourceId: amount } ] }` | Replaces the daily track |
 | `PUT` | `/dev/config/quests/{id}` | a quest (its `id` comes from the path) | Adds the quest or replaces it |
 | `DELETE` | `/dev/config/quests/{id}` | | Removes it; refused while another quest or `startingQuests` points at it |
-| `PATCH` | `/dev/config/features` | `{ "school"?: bool, "home"?: bool, "dailyRewards"?: bool }` | Merge-patches feature flags without touching the rest |
+| `PATCH` | `/dev/config/features` | `{ "school"?: bool, "home"?: bool, "dailyRewards"?: bool, "shop"?: bool }` | Merge-patches feature flags without touching the rest |
 | `PUT` | `/dev/config/experiments/{id}` | `{ "variants": [ { "id", "weight", "config" } ] }` | Adds or replaces an experiment (id comes from the path) |
 | `DELETE` | `/dev/config/experiments/{id}` | | Ends the experiment; players keep their variant for reports |
 | `GET` | `/dev/experiments` | | Reports for every running experiment (players, runs, quests, currencies, day-1 retention) |
@@ -300,7 +301,7 @@ The config changes answer with the new config. Errors come back as `{ "error": c
 | Status | `error` | When |
 |-|-|-|
 | 400 | `bad_request` | Malformed JSON or a missing field |
-| 400 | `unknown_gear`, `unknown_quest`, `unknown_fish`, `unknown_class`, `unknown_home_object` | The id isn't in the config |
+| 400 | `unknown_gear`, `unknown_quest`, `unknown_fish`, `unknown_class`, `unknown_home_object`, `unknown_pack` | The id isn't in the config |
 | 400 | `invalid_nickname` | The nickname breaks the rules (see Rules); `message` says which |
 | 400 | `invalid_run` | The run's results aren't possible with its gear (see Rules) |
 | 400 | `invalid_config` | A dev change would break the config; `message` says how |
@@ -312,7 +313,7 @@ The config changes answer with the new config. Errors come back as `{ "error": c
 | 409 | `identity_taken` | The Google account belongs to another player; `message` is its email |
 | 503 | `google_off` | The server has no Google client configured |
 | 403 | `forbidden` | Wrong or missing `X-Dev-Key` |
-| 403 | `feature_off` | That system (`school`, `home`, `dailyRewards`) is turned off in `features` |
+| 403 | `feature_off` | That system (`school`, `home`, `dailyRewards`, `shop`) is turned off in `features` |
 | 404 | `not_found` | Unknown path, player or quest; or the dev API is off |
 | 409 | `gear_maxed` | The gear is already at its max level |
 | 409 | `not_enough_resources` | The price or the quest's requirements aren't covered |
@@ -344,6 +345,8 @@ The config changes answer with the new config. Errors come back as `{ "error": c
   and the run that spends from full restarts it. Refill: spends `refillGems` gems and fills it up.
 - **Buy gear**: the level must be below `maxLevel` and `dr` must cover `baseCost * costGrowth^level`.
   Spends `dr`, raises the level.
+- **Shop** (`shop` in the config): a pack costs `gems` and pays its `rewards`, the same resource map as the
+  daily track (but never `gems`). Nothing is remembered about the purchase: it only moves the currencies.
 - **Complete quest**: the quest must be active and every requirement covered. Spends the requirements,
   moves the quest to `completed` and opens the quests in `unlocksId`.
 - **School** (`school` in the config: `offlineCapMinutes`, `classes`). Hiring a class's tutor costs `tutorCost`;

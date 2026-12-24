@@ -405,6 +405,22 @@ void GameRules::BuyGear(GameState& state, const std::string& gearId) const
     state.upgrades.gearLevels[gearId] = level + 1;
 }
 
+void GameRules::BuyShopPack(GameState& state, const std::string& packId) const
+{
+    RequireFeature(_config.features.shop, "shop");
+    const auto* pack = FindShopPack(packId);
+    if (pack == nullptr)
+    {
+        throw ApiError(400, "unknown_pack", packId);
+    }
+
+    Spend(state.player, {{"gems", pack->gems}});
+    for (const auto& [id, amount] : pack->rewards)
+    {
+        SetResource(state.player, id, GetResource(state.player, id) + amount);
+    }
+}
+
 void GameRules::CompleteQuest(GameState& state, int questId) const
 {
     const auto* quest = FindQuest(questId);
@@ -763,6 +779,34 @@ void GameRules::Validate() const
     {
         InvalidConfig("lrPerGem must be above 0");
     }
+    std::set<std::string> packIds;
+    for (const auto& pack : _config.shop)
+    {
+        const auto name = "shop pack '" + pack.id + "'";
+        if (pack.id.empty() || !packIds.insert(pack.id).second)
+        {
+            InvalidConfig(name + " needs a unique id");
+        }
+        if (pack.gems <= 0)
+        {
+            InvalidConfig(name + " needs gems > 0");
+        }
+        if (pack.rewards.empty())
+        {
+            InvalidConfig(name + " has no rewards");
+        }
+        for (const auto& [id, amount] : pack.rewards)
+        {
+            if (id == "gems")
+            {
+                InvalidConfig(name + " can't reward gems: that's trading gems for gems");
+            }
+            if (!IsResource(id) || amount <= 0)
+            {
+                InvalidConfig(name + " gives " + std::to_string(amount) + " of '" + id + "'");
+            }
+        }
+    }
     std::set<std::string> homeIds;
     for (const auto& object : _config.home)
     {
@@ -832,6 +876,19 @@ const GearUpgradeData* GameRules::FindGear(const std::string& id) const
         if (gear.id == id)
         {
             return &gear;
+        }
+    }
+
+    return nullptr;
+}
+
+const ShopPack* GameRules::FindShopPack(const std::string& id) const
+{
+    for (const auto& pack : _config.shop)
+    {
+        if (pack.id == id)
+        {
+            return &pack;
         }
     }
 

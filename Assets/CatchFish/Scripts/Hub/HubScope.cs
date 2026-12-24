@@ -17,6 +17,7 @@ public class HubScope : LifetimeScope
     [SerializeField] private HomeObjectView homeObject;
     [SerializeField] private AccountView account;
     [SerializeField] private NicknameView nickname;
+    [SerializeField] private ShopView shop;
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -32,6 +33,7 @@ public class HubScope : LifetimeScope
         builder.RegisterComponent(homeObject);
         builder.RegisterComponent(account);
         builder.RegisterComponent(nickname);
+        builder.RegisterComponent(shop);
 
         builder.RegisterEntryPoint<CurrencyBarPresenter>();
         builder.RegisterEntryPoint<HubMenuPresenter>();
@@ -44,5 +46,6 @@ public class HubScope : LifetimeScope
         builder.RegisterEntryPoint<HomePresenter>();
         builder.RegisterEntryPoint<AccountPresenter>();
         builder.RegisterEntryPoint<NicknamePresenter>();
+        builder.RegisterEntryPoint<ShopPresenter>();
     }
 }

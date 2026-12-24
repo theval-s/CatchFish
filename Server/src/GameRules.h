@@ -33,6 +33,9 @@ public:
     void UpgradeHome(GameState& state, const std::string& objectId, bool useGems) const;
     void LevelUpHome(GameState& state, const std::string& objectId) const;
 
+    /// Spends the pack's gems and pays its rewards. ApiError 400 unknown_pack / 409 not_enough_resources.
+    void BuyShopPack(GameState& state, const std::string& packId) const;
+
     /// Trims the spaces around it and checks it: 3–16 characters, English letters, digits, spaces, `_` and `-`,
     /// no two spaces in a row. ApiError 400 invalid_nickname otherwise.
     void SetNickname(GameState& state, const std::string& nickname) const;
@@ -48,6 +51,7 @@ private:
     const FishType* FindFish(const std::string& id) const;
     const QuestData* FindQuest(int id) const;
     const GearUpgradeData* FindGear(const std::string& id) const;
+    const ShopPack* FindShopPack(const std::string& id) const;
     float GearValue(const GameState& state, const std::string& gearId) const;
 
     GameConfig _config;

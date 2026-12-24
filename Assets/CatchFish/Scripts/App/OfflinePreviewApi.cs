@@ -65,6 +65,24 @@ internal sealed class OfflinePreviewApi : IApiClient
         Task.FromException<GoogleSignInResult>(Unsupported());
     public Task<AccountInfo> GetAccountAsync() => Task.FromException<AccountInfo>(Unsupported());
     public Task<GameState> BuyGearAsync(string gearId) => Task.FromException<GameState>(Unsupported());
+
+    // The simple exchange, so the shop can be tried out without a backend.
+    public Task<GameState> BuyShopPackAsync(string packId)
+    {
+        var pack = _config.Shop.FirstOrDefault(p => p.Id == packId);
+        if (pack == null || _profile.Player.Gems < pack.Gems)
+        {
+            return Task.FromException<GameState>(Unsupported());
+        }
+
+        _profile.Player.Gems -= pack.Gems;
+        foreach (var pair in pack.Rewards)
+        {
+            _profile.Player.SetResource(pair.Key, _profile.Player.GetResource(pair.Key) + pair.Value);
+        }
+
+        return LoadProfileAsync();
+    }
     public Task<GameState> CompleteQuestAsync(int questId) => Task.FromException<GameState>(Unsupported());
     public Task<GameState> ClaimDailyRewardAsync() => Task.FromException<GameState>(Unsupported());
     public Task<GameState> RefillEnergyAsync() => Task.FromException<GameState>(Unsupported());

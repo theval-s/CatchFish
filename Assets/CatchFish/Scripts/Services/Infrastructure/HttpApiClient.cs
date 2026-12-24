@@ -94,6 +94,9 @@ public class HttpApiClient : IApiClient
     public Task<GameState> BuyGearAsync(string gearId) =>
         SendSignedInAsync<GameState>("POST", "/gear/buy", new { gearId });
 
+    public Task<GameState> BuyShopPackAsync(string packId) =>
+        SendSignedInAsync<GameState>("POST", "/shop/buy", new { packId });
+
     public Task<GameState> CompleteQuestAsync(int questId) =>
         SendSignedInAsync<GameState>("POST", "/quests/complete", new { questId });
 

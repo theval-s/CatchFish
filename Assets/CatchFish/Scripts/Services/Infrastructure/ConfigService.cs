@@ -22,6 +22,8 @@ public class ConfigService
 
     public bool IsDailyRewardsEnabled => Config?.Features?.DailyRewards ?? true;
 
+    public bool IsShopEnabled => Config?.Features?.Shop ?? true;
+
     public async Task LoadAsync()
     {
         Config = await _api.LoadConfigAsync();
@@ -50,4 +52,17 @@ public class ConfigService
     public QuestData GetQuest(int id) => _quests.TryGetValue(id, out var quest) ? quest : null;
 
     public GearUpgradeData GetGear(string id) => _gear[id];
+
+    public ShopPack GetShopPack(string id)
+    {
+        foreach (var pack in Config.Shop)
+        {
+            if (pack.Id == id)
+            {
+                return pack;
+            }
+        }
+
+        return null;
+    }
 }

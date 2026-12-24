@@ -297,6 +297,11 @@ void AddGameRoutes(httplib::Server& server, App& app)
         rules.BuyGear(state, body.at("gearId").get<std::string>());
     }));
 
+    server.Post("/shop/buy", profileAction([](GameState& state, const json& body, const GameRules& rules, Clock::time_point)
+    {
+        rules.BuyShopPack(state, body.at("packId").get<std::string>());
+    }));
+
     server.Post("/quests/complete", profileAction([](GameState& state, const json& body, const GameRules& rules, Clock::time_point)
     {
         rules.CompleteQuest(state, body.at("questId").get<int>());

@@ -1,5 +1,5 @@
 {
-  "features": { "school": true, "home": true, "dailyRewards": true },
+  "features": { "school": true, "home": true, "dailyRewards": true, "shop": true },
   "experiments": [],
   "fish": [
     { "id": "f1",  "name": "Tin Minnow",       "value": 2,   "minDepth": 0,   "maxDepth": 80,  "swimSpeed": 1.2,  "size": 0.6,  "spawnWeight": 10,  "isCollectible": false },
@@ -116,6 +116,11 @@
         {"title": "Mansion", "description": "A house by the lake with its own pier."}
       ]
     }
+  ],
+  "shop": [
+    { "id": "cash_small",  "title": "Pocket money",  "gems": 5,  "rewards": { "dr": 500 } },
+    { "id": "cash_medium", "title": "Envelope",      "gems": 12, "rewards": { "dr": 1500 } },
+    { "id": "cash_large",  "title": "Suitcase",      "gems": 25, "rewards": { "dr": 3500 } }
   ],
   "lrPerGem": 50,
   "introDialog": [
