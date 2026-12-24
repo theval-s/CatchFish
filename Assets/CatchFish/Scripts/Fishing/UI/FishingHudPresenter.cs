@@ -43,8 +43,19 @@ public class FishingHudPresenter : IStartable, ITickable, IDisposable
 
         var hook = _controller.Hook;
         var hint = _controller.DronePullingFish ? "Shoot the fish in the beam!" : PhaseHint(session.Phase);
-        _view.Show(hint, Mathf.Max(0f, hook.Depth), session.MaxDepth, Mathf.Max(0, hook.HitsLeft),
+        var depth = Mathf.Max(0f, hook.Depth);
+        _view.Show(hint, depth, session.MaxDepth, Mathf.Max(0, hook.HitsLeft),
             hook.Caught.Count, hook.Capacity, session.Earnings);
+
+        // Out of the water the depth says nothing, and the gauge would cover the fish to shoot.
+        if (session.Phase == FishingPhase.Descent || session.Phase == FishingPhase.Ascent)
+        {
+            _view.ShowDepthGauge(depth, session.MaxDepth);
+        }
+        else
+        {
+            _view.HideDepthGauge();
+        }
     }
 
     private void OnFishShot(Vector2 worldPosition, int value) =>
