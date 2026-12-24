@@ -24,6 +24,9 @@ public class ShopPresenter : IStartable, IDisposable
 
     public void Start()
     {
+        // Not in the view's Awake: the popup is the view's own object, so Awake would run on the first Open and close it again.
+        _view.Close();
+
         // Before the first run the hub offers nothing but fishing, and a turned-off shop stays hidden.
         var open = _config.IsShopEnabled && !_fishing.IsFirstRun;
         _view.SetOpenInteractable(open);

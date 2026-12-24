@@ -9,8 +9,6 @@ public class ShopView : MonoBehaviour
     [SerializeField] private ShopPackItemView itemPrefab;
     [SerializeField] private Transform itemContainer;
 
-    private void Awake() => Close();
-
     public ShopPackItemView AddItem() => Instantiate(itemPrefab, itemContainer);
 
     public void SetOpenInteractable(bool interactable) => openButton.interactable = interactable;
