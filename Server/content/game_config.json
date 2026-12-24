@@ -83,28 +83,28 @@
     {
       "id": "wife", "title": "Wife",
       "levels": [
-        {"title": "Tired", "description": "Works two shifts and hasn't had a new dress in years.", "requiredProgressSteps": 3, "progressCost": 100, "prerequisiteQuests": []},
-        {"title": "Hopeful", "description": "A new coat and a weekend at the dacha. She's starting to smile again.", "requiredProgressSteps": 4, "progressCost": 300, "prerequisiteQuests": [2]},
-        {"title": "Happy", "description": "Salon on Fridays, and she stopped asking where the money comes from.", "requiredProgressSteps": 5, "progressCost": 900, "prerequisiteQuests": []},
-        {"title": "Glamorous", "description": "Fur coat, sunglasses and a Sochi tan."}
+        {"title": "Fishwife", "description": "Once a happy and loving woman, life's hardships turned her into a grumpy Karen.", "requiredProgressSteps": 3, "progressCost": 100, "prerequisiteQuests": []},
+        {"title": "Calm", "description": "Fresh nails and quitting her second job brought her a little inner peace.", "requiredProgressSteps": 4, "progressCost": 300, "prerequisiteQuests": [2]},
+        {"title": "Second Youth", "description": "The very same Lucy you fell in love with.", "requiredProgressSteps": 5, "progressCost": 900, "prerequisiteQuests": []},
+        {"title": "Luxury Edition", "description": "A humanities degree, secular Buddhism and cosmetic surgery have finally made her happy."}
       ]
     },
     {
       "id": "son", "title": "Son",
       "levels": [
-        {"title": "Gamer", "description": "Lives in his room and plays shooters all night.", "requiredProgressSteps": 3, "progressCost": 120, "prerequisiteQuests": []},
-        {"title": "Student", "description": "Enrolled at the school. Somehow.", "requiredProgressSteps": 4, "progressCost": 350, "prerequisiteQuests": [3]},
-        {"title": "Blogger", "description": "Streams himself fishing, using his dad's footage.", "requiredProgressSteps": 5, "progressCost": 1000, "prerequisiteQuests": []},
-        {"title": "Influencer", "description": "A million followers and a sponsorship deal."}
+        {"title": "OnlyFans Model", "description": "Disgraces his family and earns next to nothing because his abs aren't impressive enough.", "requiredProgressSteps": 3, "progressCost": 120, "prerequisiteQuests": []},
+        {"title": "TikToker", "description": "Still a disgrace to the family, but at least he's wearing clothes now.", "requiredProgressSteps": 4, "progressCost": 350, "prerequisiteQuests": [3]},
+        {"title": "Fishing Influencer", "description": "A top fishing content creator landing sponsorship deals with major fishing rod brands.", "requiredProgressSteps": 5, "progressCost": 1000, "prerequisiteQuests": []},
+        {"title": "Business Hog", "description": "Founded his own chain of fishing stores and married his biggest OnlyFans supporter."}
       ]
     },
     {
       "id": "pug", "title": "Pug",
       "levels": [
-        {"title": "Grumpy", "description": "Snores, sheds and judges you.", "requiredProgressSteps": 2, "progressCost": 80, "prerequisiteQuests": []},
-        {"title": "Groomed", "description": "Bathed, brushed and wearing a tiny collar.", "requiredProgressSteps": 3, "progressCost": 250, "prerequisiteQuests": []},
-        {"title": "Dapper", "description": "Has a bow tie and his own fan page.", "requiredProgressSteps": 4, "progressCost": 700, "prerequisiteQuests": [2]},
-        {"title": "Champion", "description": "Best in show, three years running."}
+        {"title": "Scruffy", "description": "The poor dog suffers from worms and bites his owners on the butt out of sheer despair.", "requiredProgressSteps": 2, "progressCost": 80, "prerequisiteQuests": []},
+        {"title": "Healthy", "description": "After treatment, Murzik regained his zest for life and became quite a handsome fellow.", "requiredProgressSteps": 3, "progressCost": 250, "prerequisiteQuests": []},
+        {"title": "Cyborg", "description": "Neural and cardiac implants were installed to extend his lifespan. He's now smarter than his owners.", "requiredProgressSteps": 4, "progressCost": 700, "prerequisiteQuests": [2]},
+        {"title": "Terminator", "description": "Pumped full of steroids and fitted with combat implants, Murzik keeps burglars a mile away from the house."}
       ]
     },
     {
