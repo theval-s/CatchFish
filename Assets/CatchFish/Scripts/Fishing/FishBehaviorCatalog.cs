@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Maps species to reusable behavior profiles independently of skins and server data.</summary>
+/// <summary>Maps species to movement, weight and health independently of their artwork.</summary>
 [CreateAssetMenu(menuName = "CatchFish/Fish Behavior Catalog")]
 public class FishBehaviorCatalog : ScriptableObject
 {

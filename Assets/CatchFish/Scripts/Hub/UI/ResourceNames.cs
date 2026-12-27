@@ -10,14 +10,13 @@ public static class ResourceNames
             case ResourceIds.DirtyRubles: return "Dirty rubles";
             case ResourceIds.LaunderedRubles: return "Laundered rubles";
             case ResourceIds.Reputation: return "Reputation";
-            case ResourceIds.Gems: return "Gems";
         }
 
         var fish = config.GetFish(id);
         return fish != null ? fish.Name : id;
     }
 
-    /// <summary>Prices like "300 DR, 2 gems".</summary>
+    /// <summary>Prices like "300 DR, 20 LR".</summary>
     public static string Price(IReadOnlyDictionary<string, int> amounts, ConfigService config)
     {
         var parts = new List<string>();
@@ -36,7 +35,6 @@ public static class ResourceNames
             case ResourceIds.DirtyRubles: return "DR";
             case ResourceIds.LaunderedRubles: return "LR";
             case ResourceIds.Reputation: return "rep";
-            case ResourceIds.Gems: return "gems";
         }
 
         return Get(id, config);

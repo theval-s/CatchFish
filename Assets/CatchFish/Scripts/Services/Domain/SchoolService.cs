@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 /// <summary>
 /// The school: hire tutors and recruit students with what the fishing brings in. Classes launder
-/// dirty rubles and earn reputation every minute; the server pays them out on every request.
+/// dirty rubles and earn reputation every minute. Profile actions settle elapsed whole minutes.
 /// </summary>
 public class SchoolService
 {

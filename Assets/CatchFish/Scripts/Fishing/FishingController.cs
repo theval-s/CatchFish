@@ -20,36 +20,50 @@ public class FishingController : MonoBehaviour
     [SerializeField] private FishingSurfaceIntro surfaceIntro;
     [SerializeField] private FishingDrone drone;
 
-    [Header("Descent")]
-    [SerializeField] private float hitSlowdownSeconds = 0.5f;
-    [Range(0f, 1f)] [SerializeField] private float hitSlowdownFactor = 0.35f;
+    [SerializeField] private EquipmentArt equipmentArt;
 
-    [Header("Ascent")]
-    [SerializeField] private float ascentSpeedMultiplier = 1.6f;
+    [Header("Hook speed")]
+    [Tooltip("Maximum unassisted descent speed at this location, in metres per second.")]
+    [Min(4.9f)] [SerializeField] private float descentSpeedCap = 11f;
+    [Min(0.1f)] [SerializeField] private float ascentSpeed = 10.8f;
+    [SerializeField] private DrillButton drillButton;
+    [Tooltip("Time for the sinking hook to coast to a stop after contact, then reach full reel speed.")]
+    [Min(0.01f)] [SerializeField] private float brakeSeconds = 0.24f;
+    [Min(0.01f)] [SerializeField] private float reelUpSeconds = 0.46f;
 
     [Header("Camera")]
     [Tooltip("How far ahead of the hook the camera looks: below it while sinking, above it while rising.")]
     [SerializeField] private float cameraLookAhead = 3.5f;
 
     [Header("Shooting")]
-    [SerializeField] private float gravity = -5f;
-    [SerializeField] private float launchSpeedMin = 6f;
-    [SerializeField] private float launchSpeedMax = 12f;
-    [Tooltip("Horizontal spread over the flight, applied as velocity so fish leave the hook without teleporting.")]
-    [SerializeField] private float launchSpreadX = 1.2f;
-    [SerializeField] private float shotRadius = 0.45f;
+    [Range(-20f, -0.1f)] [SerializeField] private float gravity = -2.6f;
+    [Tooltip("Phase in lighter rise gravity and wider separation from 4 to 16 fish.")]
+    [Range(0.1f, 1f)] [SerializeField] private float largeCatchGravityMultiplier = 0.64f;
+    [Tooltip("Height a medium fish rises above the hook before spring and individual variation.")]
+    [Min(0.1f)] [SerializeField] private float launchHeight = 8.5f;
+    [Tooltip("Maximum distance from the center to the outer flight lanes.")]
+    [SerializeField] private float launchSpreadX = 2.7f;
+    [SerializeField] private float shotRadius = 0.32f;
+    [Tooltip("Bomb Fish deal 3 damage in the inner half and 2 out to this radius.")]
+    [Min(0.1f)] [SerializeField] private float blastRadius = 3f;
 
     [Header("First run")]
-    [Range(0.1f, 1f)] [SerializeField] private float firstRunLineSpeedMultiplier = 0.7f;
     [Range(0.1f, 1f)] [SerializeField] private float firstRunGravityMultiplier = 0.6f;
 
     private readonly List<Fish> _airborne = new List<Fish>();
+    private readonly FishingShot _shot = new FishingShot();
+    private readonly List<FishingShotEffect> _effects = new List<FishingShotEffect>();
     private FishingService _fishing;
     private Camera _camera;
     private FishingInput _input;
-    private float _slowdownLeft;
-    private float _lineSpeed;
+    private GunView _gun;
+    private GunTrigger _trigger;
+    private HookToolView _toolView;
+    private bool _drilling;
+    private float _entrySpeed;
+    private float _turnElapsed;
     private float _fishGravity;
+    private float _flightCeiling;
     private Vector3 _liftStart;
     private Vector3 _releasePoint;
     private float _liftElapsed;
@@ -90,15 +104,17 @@ public class FishingController : MonoBehaviour
         // The hub starts the run on the backend before loading this scene.
         Session = _fishing.Session;
 
-        _slowdownLeft = 0f;
-        _lineSpeed = Session.ReelSpeed * (Session.IsFirstRun ? firstRunLineSpeedMultiplier : 1f);
         _fishGravity = gravity * (Session.IsFirstRun ? firstRunGravityMultiplier : 1f);
-        hook.ResetForRun(Session.Durability, Session.Capacity);
+        cameraFollow.MinimumHalfWidth = spawner.HalfWidth + 0.25f;
+        hook.ResetForRun(Session.Rod.Value);
+        _toolView = new HookToolView(hook, Session.Tools, equipmentArt);
+        drillButton.Init(Session.Tools, equipmentArt);
         spawner.SpawnOcean(Session.MaxDepth, !Session.IsFirstRun);
         if (surfaceIntro != null)
         {
             cameraFollow.TargetY = _camera.transform.position.y;
             hook.LineAnchor = surfaceIntro.RodTip;
+            surfaceIntro.EquipRod(equipmentArt.Get(Session.Rod.Id));
             surfaceIntro.Begin(_camera, hook, spawner.HalfWidth);
             IntroPlaying = true;
         }
@@ -113,6 +129,7 @@ public class FishingController : MonoBehaviour
                 hook.SetTargetX(hook.transform.position.x, spawner.HalfWidth);
                 IntroPlaying = false;
             }
+            _toolView.Show(false, false);
             return;
         }
 
@@ -147,53 +164,80 @@ public class FishingController : MonoBehaviour
                 break;
         }
 
+        var descending = Session.Phase == FishingPhase.Descent;
+        _toolView.Show(descending, _drilling);
+        drillButton.Show(descending, _drilling);
         UpdateCamera();
     }
 
     // ---------- Descent: sink and dodge ----------
 
+    // Speed depends on water depth alone. A longer line only extends the playable range.
+    public float DescentSpeedAt(float depth)
+    {
+        var speed = depth < 50f ? Mathf.Lerp(4.9f, 7f, depth / 50f) :
+            depth < 150f ? 7f + (depth - 50f) * 0.03f : 10f + (depth - 150f) * 0.02f;
+        return Mathf.Min(speed, descentSpeedCap);
+    }
+
     private void UpdateDescent()
     {
         Steer();
-
-        var speed = _lineSpeed;
-        if (_slowdownLeft > 0f)
+        var powered = Session.Tools.Advance(Time.deltaTime, _input.DrillHeld);
+        _drilling = powered > 0f;
+        if (powered > 0f)
         {
-            speed *= hitSlowdownFactor;
-            _slowdownLeft -= Time.deltaTime;
+            Sink(powered, true);
         }
 
-        hook.Move(-speed);
-        spawner.Swim(Time.deltaTime, hook.transform.position, true);
-
-        foreach (var fish in spawner.AllFish)
+        // Split a frame at fuel exhaustion so a last drop cannot drill through a whole frame of fish.
+        if (powered < Time.deltaTime && Session.Phase == FishingPhase.Descent)
         {
-            if (fish.State != FishState.Swimming || fish.HasHitHook || !hook.IsHitBy(fish))
+            Sink(Time.deltaTime - powered, false);
+        }
+    }
+
+    private void Sink(float seconds, bool drilling)
+    {
+        _entrySpeed = drilling ? HookTools.DrillSpeed : DescentSpeedAt(hook.Depth);
+        hook.Move(-_entrySpeed, Session.MaxDepth, seconds);
+        spawner.Swim(seconds, hook.transform.position, true);
+
+        // Removing the current fish shifts the next one into its place.
+        for (var i = 0; i < spawner.AllFish.Count; i++)
+        {
+            var fish = spawner.AllFish[i];
+            if (fish.State != FishState.Swimming || !hook.IsTouching(fish))
             {
                 continue;
             }
 
-            if (fish.Type.IsKind(FishKinds.Shark))
+            var contact = Session.Tools.OnContact(drilling, fish.Type.IsKind(FishKinds.Shark));
+            if (contact == HookTools.Contact.Shark)
             {
                 SharkBite(fish);
                 return;
             }
-
-            fish.HasHitHook = true;
-            if (!hook.AbsorbHit())
+            if (contact == HookTools.Contact.Catch)
             {
-                // Out of durability: this fish gets hooked and we start reeling in.
                 Catch(fish);
                 BeginAscent();
                 return;
             }
+            if (contact == HookTools.Contact.Pass) continue;
 
-            _slowdownLeft = hitSlowdownSeconds;
+            if (contact == HookTools.Contact.Zap)
+            {
+                _toolView.Discharge();
+            }
+            PlayImpact(fish.Position, true, true, contact == HookTools.Contact.Zap);
+            fish.PlayShotExit(hook.transform.position);
+            spawner.Remove(fish, Fish.ShotExitSeconds);
+            i--;
         }
 
         if (hook.Depth >= Session.MaxDepth)
         {
-            hook.SetDepth(Session.MaxDepth);
             BeginAscent();
         }
     }
@@ -201,11 +245,6 @@ public class FishingController : MonoBehaviour
     /// <summary>An eel shocks the fish already on the hook.</summary>
     private void Catch(Fish fish)
     {
-        if (hook.IsFull)
-        {
-            return;
-        }
-
         if (fish.Type.IsKind(FishKinds.Eel))
         {
             foreach (var caught in hook.Caught)
@@ -217,7 +256,7 @@ public class FishingController : MonoBehaviour
         hook.TryCatch(fish);
     }
 
-    /// <summary>The shark takes the hook with the whole catch, and the run ends with a fine.</summary>
+    /// <summary>The shark takes the hook with the whole catch. Previous earnings are safe.</summary>
     private void SharkBite(Fish shark)
     {
         Session.BittenBy = shark.Type.Id;
@@ -229,41 +268,47 @@ public class FishingController : MonoBehaviour
 
     private void BeginAscent()
     {
+        _turnElapsed = 0f;
         Session.DepthReached = hook.Depth;
+        Session.Caught = hook.Caught.Count;
         Session.Phase = FishingPhase.Ascent;
     }
 
     // ---------- Ascent: rise and catch ----------
 
+    private float ReelSpeedAt(float seconds)
+    {
+        if (seconds < brakeSeconds)
+        {
+            return Mathf.SmoothStep(-_entrySpeed, 0f, seconds / brakeSeconds);
+        }
+
+        return Mathf.SmoothStep(0f, ascentSpeed, (seconds - brakeSeconds) / reelUpSeconds);
+    }
+
     private void UpdateAscent()
     {
         Steer();
-        hook.Move(_lineSpeed * ascentSpeedMultiplier);
+        // Sample halfway through this frame so the stopping distance also holds at low frame rates.
+        hook.Move(ReelSpeedAt(_turnElapsed + Time.deltaTime * 0.5f), Session.MaxDepth, Time.deltaTime);
+        _turnElapsed += Time.deltaTime;
+        Session.DepthReached = Mathf.Max(Session.DepthReached, hook.Depth);
         spawner.Swim(Time.deltaTime, hook.transform.position, true);
 
         foreach (var fish in spawner.AllFish)
         {
-            if (fish.State != FishState.Swimming)
+            if (fish.State != FishState.Swimming || !hook.IsTouching(fish))
             {
                 continue;
             }
 
-            // A shark bites a full hook too.
             if (fish.Type.IsKind(FishKinds.Shark))
             {
-                if (hook.IsHitBy(fish))
-                {
-                    SharkBite(fish);
-                    return;
-                }
-
-                continue;
+                SharkBite(fish);
+                return;
             }
 
-            if (!hook.IsFull && hook.CanCatch(fish))
-            {
-                Catch(fish);
-            }
+            Catch(fish);
         }
 
         Session.Caught = hook.Caught.Count;
@@ -316,32 +361,54 @@ public class FishingController : MonoBehaviour
 
     private void BeginShooting()
     {
+        _trigger = new GunTrigger(Session.Gun, _input.IsPressing);
+        _gun = new GameObject("Equipped gun").AddComponent<GunView>();
+        _gun.Init(_camera, Session.Gun, equipmentArt);
+        LaunchCatch();
         _settleElapsed = 0f;
-        _airborne.Clear();
-        var downwardAcceleration = Mathf.Max(0.01f, -_fishGravity);
-        foreach (var fish in hook.Caught)
-        {
-            var from = fish.Position;
-            var speed = Random.Range(launchSpeedMin, launchSpeedMax);
-            // The fish now start above the surface. Include that height when aiming the spread.
-            var flightSeconds = (speed + Mathf.Sqrt(speed * speed +
-                2f * downwardAcceleration * Mathf.Max(0f, from.y))) / downwardAcceleration;
-            var limit = Mathf.Max(0f, spawner.HalfWidth - fish.Radius);
-            var targetX = Mathf.Clamp(from.x + Random.Range(-launchSpreadX, launchSpreadX), -limit, limit);
-            var velocity = new Vector2((targetX - from.x) / flightSeconds, speed);
-            fish.Launch(from, velocity, _fishGravity);
-            _airborne.Add(fish);
-        }
-
         Session.Phase = FishingPhase.Shooting;
+    }
+
+    private void LaunchCatch()
+    {
+        _airborne.Clear();
+        _airborne.AddRange(hook.Caught);
+        var count = _airborne.Count;
+        var height = launchHeight * Session.Spring.Value;
+        var separation = Mathf.InverseLerp(4f, 16f, count);
+        var acceleration = _fishGravity * Mathf.Lerp(1f, largeCatchGravityMultiplier, separation);
+        var variation = Mathf.Lerp(0.15f, 0.2f, separation);
+        var spacing = 2f * launchSpreadX / Mathf.Max(1, count - 1);
+        var jitter = Mathf.Min(0.18f, spacing * 0.3f);
+        var sign = Random.value < 0.5f ? -1f : 1f;
+        for (var i = 0; i < count; i++)
+        {
+            // Mix the catch order so a school doesn't always occupy consecutive lanes.
+            var pick = Random.Range(i, count);
+            var fish = _airborne[pick];
+            _airborne[pick] = _airborne[i];
+            _airborne[i] = fish;
+
+            var x = count == 1 ? Random.Range(-0.5f, 0.5f) * launchSpreadX
+                : -launchSpreadX + i * spacing + Random.Range(-jitter, jitter);
+            // Alternate higher and lower arcs to separate neighbors, even within one species.
+            fish.LaunchToLane(x, height, acceleration, 1f + sign * Random.Range(0.03f, variation),
+                separation, _fishGravity);
+            sign = -sign;
+        }
     }
 
     private void UpdateShooting()
     {
         spawner.Swim(Time.deltaTime, hook.transform.position, false);
-        if (_airborne.Count > 0 && WasShootPressed(out var point))
+
+        var aim = ScreenToWorld(_input.PointerScreenPosition);
+        var fire = _trigger.Advance(Time.deltaTime, _input.PressedThisFrame, _input.IsPressing, out var spread);
+        _gun.Aim(aim, spread, _input.IsPressing || fire);
+        if (_airborne.Count > 0 && fire)
         {
-            Shoot(point);
+            _gun.Fire();
+            Shoot(aim + Random.insideUnitCircle * spread);
         }
 
         var stolen = drone != null ? drone.UpdateCapture(_airborne, Time.deltaTime) : null;
@@ -374,9 +441,9 @@ public class FishingController : MonoBehaviour
         {
             _endingShooting = true;
             if (drone != null)
-        {
-            drone.DepartIfVisible(_camera);
-        }
+            {
+                drone.DepartIfVisible(_camera);
+            }
             if (drone != null && drone.IsDeparting)
             {
                 cameraFollow.TargetY = _camera.transform.position.y;
@@ -391,84 +458,70 @@ public class FishingController : MonoBehaviour
 
     private void Shoot(Vector2 point)
     {
-        Fish target = null;
-        var bestDistance = float.MaxValue;
-        foreach (var fish in _airborne)
+        var hits = _shot.Resolve(_airborne, Session.Gun, _gun.AimOrigin, point, shotRadius, blastRadius);
+        if (hits.Count == 0)
         {
-            var distance = Vector2.Distance(fish.Position, point);
-            if (distance <= shotRadius + fish.Radius && distance < bestDistance)
-            {
-                target = fish;
-                bestDistance = distance;
-            }
-        }
-
-        if (target == null)
-        {
-            FishingShotEffect.Play(transform, point, false);
+            PlayImpact(point, false);
             return;
         }
 
-        var lethal = target.TryShoot();
         _lastHitTime = Time.time;
-        _lastHitPosition = target.Position;
-        var impact = Vector2.Lerp(target.Position, point, 0.28f);
-        FishingShotEffect.Play(transform, impact, true, lethal);
-        cameraFollow.Shake(lethal ? 0.075f : 0.050f);
-        if (!lethal)
+        _lastHitPosition = hits[0].Target.Position;
+        cameraFollow.Shake((hits[0].Lethal ? 0.024f : 0.014f) * Session.Gun.Damage);
+        for (var i = 0; i < hits.Count; i++)
         {
-            return;
-        }
+            var hit = hits[i];
+            var target = hit.Target;
+            if (hit.Lethal && target.Type.IsKind(FishKinds.Bomb))
+            {
+                PlayImpact(target.Position, true, true, explosionRadius: blastRadius);
+                BombExploded?.Invoke(target.Position, blastRadius);
+            }
+            else if (!hit.FromBlast)
+            {
+                PlayImpact(hit.Point, true, hit.Lethal, target.Type.Id == "f11");
+            }
 
-        var type = target.Type;
-        var value = target.IsShocked ? type.Value / 2 : type.Value;
-        Session.Shot++;
-        Session.Earnings += value;
-        Add(Session.ShotFish, type.Id);
-        if (target.IsShocked)
-        {
-            Add(Session.ShockedFish, type.Id);
-        }
+            if (!hit.Lethal)
+            {
+                continue;
+            }
 
-        FishShot?.Invoke(target.Position, value);
-
-        _airborne.Remove(target);
-        target.PlayShotExit(point);
-        spawner.Remove(target, Fish.ShotExitSeconds);
-
-        if (type.IsKind(FishKinds.Bomb))
-        {
-            Explode(target.Position);
+            var value = Session.RecordKill(target.Type, target.IsShocked);
+            if (value != 0)
+            {
+                FishShot?.Invoke(target.Position, value);
+            }
+            _airborne.Remove(target);
+            target.PlayShotExit(hit.Point);
+            spawner.Remove(target, Fish.ShotExitSeconds);
         }
     }
 
-    /// <summary>Blows up the airborne fish within half the screen width; they pay nothing.</summary>
-    private void Explode(Vector2 center)
+    // Reuse the short-lived bursts so holding the trigger stops allocating after a few shots.
+    private void PlayImpact(Vector2 point, bool hit, bool lethal = false, bool armored = false, float explosionRadius = 0f)
     {
-        var radius = _camera.orthographicSize * _camera.aspect;
-        for (var i = _airborne.Count - 1; i >= 0; i--)
+        foreach (var effect in _effects)
         {
-            var fish = _airborne[i];
-            if (Vector2.Distance(fish.Position, center) <= radius + fish.Radius)
+            if (!effect.gameObject.activeSelf)
             {
-                Session.Destroyed++;
-                _airborne.RemoveAt(i);
-                fish.PlayShotExit(center);
-                spawner.Remove(fish, Fish.ShotExitSeconds);
+                effect.Play(point, hit, lethal, armored, explosionRadius);
+                return;
             }
         }
 
-        BombExploded?.Invoke(center, radius);
-    }
-
-    private static void Add(Dictionary<string, int> counts, string id)
-    {
-        counts.TryGetValue(id, out var count);
-        counts[id] = count + 1;
+        var burst = FishingShotEffect.Create(transform);
+        _effects.Add(burst);
+        burst.Play(point, hit, lethal, armored, explosionRadius);
     }
 
     private void FinishRun()
     {
+        if (_gun != null)
+        {
+            // Let the last muzzle flash and report play, even for a single-fish catch.
+            _gun.Hide();
+        }
         spawner.Clear();
         _ = _fishing.CompleteRunAsync();
     }
@@ -478,9 +531,9 @@ public class FishingController : MonoBehaviour
     /// <summary>Hook follows the finger/mouse while held; A/D, arrows or a gamepad stick also work.</summary>
     private void Steer()
     {
-        if (_input.IsPressing)
+        if (_input.ReadHookInput(drillButton, out var pointer))
         {
-            hook.SetTargetX(ScreenToWorld(_input.PointerScreenPosition).x, spawner.HalfWidth);
+            hook.SetTargetX(ScreenToWorld(pointer).x, spawner.HalfWidth);
             return;
         }
 
@@ -496,18 +549,6 @@ public class FishingController : MonoBehaviour
         }
     }
 
-    private bool WasShootPressed(out Vector2 worldPoint)
-    {
-        if (_input.PressedThisFrame)
-        {
-            worldPoint = ScreenToWorld(_input.PointerScreenPosition);
-            return true;
-        }
-
-        worldPoint = default;
-        return false;
-    }
-
     private Vector2 ScreenToWorld(Vector2 screenPosition) => _camera.ScreenToWorldPoint(screenPosition);
 
     // ---------- Camera ----------
@@ -521,8 +562,9 @@ public class FishingController : MonoBehaviour
                 cameraFollow.TargetY = hook.transform.position.y - cameraLookAhead;
                 break;
             case FishingPhase.Ascent:
-                // Hook in the lower part of the screen so the player sees the fish they're rising into.
-                cameraFollow.TargetY = hook.transform.position.y + cameraLookAhead;
+                // Reverse the look-ahead with the hook instead of jumping to the opposite side.
+                cameraFollow.TargetY = hook.transform.position.y +
+                    Mathf.SmoothStep(-cameraLookAhead, cameraLookAhead, _turnElapsed / (brakeSeconds + reelUpSeconds));
                 break;
             case FishingPhase.Lifting:
                 cameraFollow.TargetY = cameraLookAhead;
@@ -530,7 +572,7 @@ public class FishingController : MonoBehaviour
             case FishingPhase.Shooting:
                 if (drone == null || !drone.IsDeparting)
                 {
-                    cameraFollow.TargetY = Mathf.Max(2f, _airborne.Count > 0 ? AverageAirborneHeight() : _lastHitPosition.y);
+                    FrameCatch();
                 }
                 break;
             default:
@@ -540,19 +582,54 @@ public class FishingController : MonoBehaviour
         }
     }
 
-    private float AverageAirborneHeight()
+    private void FrameCatch()
     {
         if (_airborne.Count == 0)
         {
-            return 0f;
+            cameraFollow.TargetY = Mathf.Max(2f, _lastHitPosition.y);
+            return;
         }
 
-        var sum = 0f;
+        var beamHeight = float.NegativeInfinity;
+        var highest = float.NegativeInfinity;
+        var top = float.NegativeInfinity;
+        var bottom = float.PositiveInfinity;
         foreach (var fish in _airborne)
         {
-            sum += fish.Position.y;
+            highest = Mathf.Max(highest, fish.FlightAltitude);
+            if (fish.InTractorBeam)
+            {
+                beamHeight = fish.Position.y;
+            }
+            // Use uncompressed altitude to avoid feedback from the soft ceiling.
+            var y = Mathf.Max(0f, fish.FlightAltitude + fish.VerticalSpeed * cameraFollow.SmoothTime);
+            bottom = Mathf.Min(bottom, y);
+            top = Mathf.Max(top, y);
         }
 
-        return sum / _airborne.Count;
+        // The lowest target has the shortest deadline. Keep it above the gun, even
+        // when a boosted light fish is more than a screen above the water.
+        var halfHeight = _camera.orthographicSize;
+        var viewY = _camera.transform.position.y;
+        // Fit the high part of the catch into the available space together. Ease the
+        // ceiling down when the top fish is shot so the others don't jump in its place.
+        _flightCeiling = Mathf.Max(highest, _flightCeiling - 6f * Time.deltaTime);
+        var start = viewY - halfHeight * 0.34f;
+        var room = halfHeight * 1.04f;
+        var span = Mathf.Max(0f, _flightCeiling - start);
+        var scale = room / Mathf.Max(room, span);
+        foreach (var fish in _airborne)
+        {
+            fish.FrameFlight(start, scale, viewY, halfHeight);
+        }
+
+        var center = (top + bottom) * 0.5f - halfHeight * 0.1f;
+        var framed = Mathf.Min(center, bottom + halfHeight * 0.5f);
+        // The beam owns its target's transform. Keep the rescue visible during the pull.
+        framed = Mathf.Max(framed, beamHeight - halfHeight * 0.72f);
+        // Losing the low fish can move the desired center by an entire screen.
+        // Ease back up to the remaining catch; falling fish always take priority.
+        var climbLimit = _camera.transform.position.y + halfHeight * 0.25f;
+        cameraFollow.TargetY = Mathf.Max(2f, Mathf.Min(framed, climbLimit));
     }
 }

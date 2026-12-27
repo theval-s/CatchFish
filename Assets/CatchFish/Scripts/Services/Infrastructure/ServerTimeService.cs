@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
-/// Server time, so changing the phone's clock can't speed up timers.
+/// Backend UTC time (the device clock for local play).
 /// Synced at startup and whenever the app comes back to the foreground, advanced in between
 /// with the app's own unscaled clock.
 /// </summary>
@@ -31,8 +31,7 @@ public class ServerTimeService : IDisposable
         _synced = true;
     }
 
-    // The app's clock may not count while the phone sleeps, and a day can change in that time
-    // (the daily reward). One request on resume puts it right.
+    // The app's clock may pause while the phone sleeps. Resync the clock on resume.
     private async void OnFocusChanged(bool hasFocus)
     {
         if (!hasFocus || !_synced)
@@ -46,8 +45,8 @@ public class ServerTimeService : IDisposable
         }
         catch (ApiException e)
         {
-            // The last sync keeps counting; the server still checks every claim itself.
-            Debug.LogWarning($"Server time: {e.Message}");
+            // The last sync keeps counting until the next successful refresh.
+            Debug.LogWarning($"Clock sync: {e.Message}");
         }
     }
 }

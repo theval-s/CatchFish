@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 /// <summary>
-/// The daily login reward: which day of the track comes next, whether it can be claimed yet, and
-/// claiming it. The server decides by its own clock; this reads the profile and the synced server
-/// time only to show the right thing.
+/// Reads the reward track and clock for display. The backend checks the claim when saving.
 /// </summary>
 public class DailyRewardService
 {
@@ -33,21 +31,21 @@ public class DailyRewardService
     /// <summary>Index of the reward the next claim gives. Missed days don't move it.</summary>
     public int NextDay => Track.Days.Count == 0 ? 0 : Math.Max(Daily.NextDay, 0) % Track.Days.Count;
 
-    /// <summary>Once per server calendar day.</summary>
+    /// <summary>Once per calendar day in the track's time zone.</summary>
     public bool CanClaim => _config.IsDailyRewardsEnabled && Track.Days.Count > 0 && Today > Daily.LastClaimDay;
 
-    /// <summary>Until the server's next calendar day starts, when a claimed reward's next one opens.</summary>
+    /// <summary>Time until the next reward day starts.</summary>
     public TimeSpan UntilNextDay => DayStartUtc(Today + 1) - _time.Now;
 
     private DailyRewardTrack Track => _config.Config.DailyRewards;
 
     private DailyRewardState Daily => _profile.State.Daily;
 
-    // The same day number as the server's: days since 1970 in the track's time zone.
+    // Days since 1970 in the track's time zone.
     private int Today => (int)Math.Floor((_time.Now - Epoch).TotalDays + Track.UtcOffsetHours / 24.0);
 
     /// <summary>
-    /// True the first time it's asked on a server day with a reward waiting: the hub then opens the
+    /// True the first time it's asked on a day with a reward waiting: the hub then opens the
     /// popup. Later the same day (the player closed it, or came back from fishing) the badge is enough.
     /// </summary>
     public bool TryAnnounce()

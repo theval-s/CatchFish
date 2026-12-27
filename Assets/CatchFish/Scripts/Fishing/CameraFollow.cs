@@ -8,12 +8,22 @@ public class CameraFollow : MonoBehaviour
 
     private float _velocity;
     private Vector3 _shakeOffset;
+    private Camera _camera;
+    private float _baseSize;
     private float _shakeLeft;
     private float _shakeStrength;
 
     private const float ShakeSeconds = 0.19f;
 
     public float TargetY { get; set; }
+    public float SmoothTime => smoothTime;
+    public float MinimumHalfWidth { get; set; }
+
+    private void Awake()
+    {
+        _camera = GetComponent<Camera>();
+        _baseSize = _camera.orthographicSize;
+    }
 
     public void Shake(float strength)
     {
@@ -23,6 +33,8 @@ public class CameraFollow : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Only the screen aspect can change the scale. The catch never changes target size.
+        _camera.orthographicSize = Mathf.Max(_baseSize, MinimumHalfWidth / _camera.aspect);
         var position = transform.position - _shakeOffset;
         position.y = Mathf.SmoothDamp(position.y, TargetY, ref _velocity, smoothTime);
         _shakeLeft = Mathf.Max(0f, _shakeLeft - Time.deltaTime);

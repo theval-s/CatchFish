@@ -2,12 +2,12 @@ using System;
 using System.Threading.Tasks;
 
 /// <summary>
-/// Everything the client asks the server in Server/ for (the API is in Server/README.md). The server
-/// owns the profile: every action returns the updated <see cref="GameState"/>, or throws
+/// The backend owns the profile: every action returns the committed <see cref="GameState"/>, or throws
 /// <see cref="ApiException"/> if it was refused.
 /// </summary>
 public interface IApiClient
 {
+    /// <summary>Only the legacy HTTP client supports sign-in and account changes.</summary>
     bool SupportsAccounts { get; }
 
     /// <summary>
@@ -42,9 +42,6 @@ public interface IApiClient
 
     Task<GameState> BuyGearAsync(string gearId);
 
-    /// <summary>Gems for the pack's rewards (see <see cref="ShopService"/>); 409 not_enough_resources without the gems.</summary>
-    Task<GameState> BuyShopPackAsync(string packId);
-
     Task<GameState> CompleteQuestAsync(int questId);
 
     /// <summary>Sets <see cref="GameState.ActiveRun"/>.</summary>
@@ -54,17 +51,14 @@ public interface IApiClient
 
     Task<GameState> ClaimDailyRewardAsync();
 
-    Task<GameState> RefillEnergyAsync();
-
     Task<GameState> HireTutorAsync(string classId);
 
     Task<GameState> AddStudentAsync(string classId);
 
-    /// <summary>With <paramref name="useGems"/>, gems pay what the laundered rubles don't cover.</summary>
-    Task<GameState> UpgradeHomeAsync(string objectId, bool useGems);
+    Task<GameState> UpgradeHomeAsync(string objectId);
 
     Task<GameState> LevelUpHomeAsync(string objectId);
 
-    /// <summary>The server trims and checks it (see <see cref="NicknameService.Validate"/>).</summary>
+    /// <summary>Trims and validates the nickname (see <see cref="NicknameService.Validate"/>).</summary>
     Task<GameState> SetNicknameAsync(string nickname);
 }

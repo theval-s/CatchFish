@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Full-screen overlay that blocks input while <see cref="SceneLoader"/> switches scenes.
 /// Lives in RootScope.prefab, so it survives scene changes; the panel starts visible to cover app startup too.
-/// At startup it can also show why the server couldn't be used, with a way forward.
+/// At startup it can also show a local loading error and offer a retry.
 /// </summary>
 public class LoadingScreen : MonoBehaviour
 {

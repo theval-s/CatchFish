@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using VContainer.Unity;
 
-/// <summary>Shows the home objects and runs their upgrade popup: steps, gems for the rest, quest-gated level-ups.</summary>
+/// <summary>Shows the home objects and handles upgrade steps and quest-gated level-ups.</summary>
 public class HomePresenter : IStartable, IDisposable
 {
     private readonly HomeView _view;
@@ -44,7 +44,6 @@ public class HomePresenter : IStartable, IDisposable
         }
 
         _popup.UpgradeClicked += OnUpgrade;
-        _popup.GemsClicked += OnPayWithGems;
         _popup.LevelUpClicked += OnLevelUp;
         _home.Changed += Refresh;
         _resources.Changed += Refresh;
@@ -54,7 +53,6 @@ public class HomePresenter : IStartable, IDisposable
     public void Dispose()
     {
         _popup.UpgradeClicked -= OnUpgrade;
-        _popup.GemsClicked -= OnPayWithGems;
         _popup.LevelUpClicked -= OnLevelUp;
         _home.Changed -= Refresh;
         _resources.Changed -= Refresh;
@@ -73,9 +71,7 @@ public class HomePresenter : IStartable, IDisposable
         _popup.Open();
     }
 
-    private void OnUpgrade() => _ = _home.TryUpgradeAsync(_selected, false);
-
-    private void OnPayWithGems() => _ = _home.TryUpgradeAsync(_selected, true);
+    private void OnUpgrade() => _ = _home.TryUpgradeAsync(_selected);
 
     private void OnLevelUp() => _ = _home.TryLevelUpAsync(_selected);
 
@@ -104,18 +100,15 @@ public class HomePresenter : IStartable, IDisposable
 
         if (maxed)
         {
-            _popup.ShowActions(null, false, null, false, null, false, false);
+            _popup.ShowActions(null, false, null, false, false);
             return;
         }
 
         var stepsDone = _home.StepsDone(data);
         var missing = _home.MissingQuests(data);
-        var gems = _home.GemsForShortfall(data);
         _popup.ShowActions(
             stepsDone ? null : $"Upgrade: {NumberFormat.Short(level.ProgressCost)} LR",
             _home.CanUpgrade(data),
-            !stepsDone && gems > 0 ? $"Pay the rest: {gems} gems" : null,
-            _home.CanUpgradeWithGems(data),
             stepsDone && missing.Count > 0 ? "Needs quests:\n" + string.Join("\n", missing.Select(quest => quest.Title)) : null,
             stepsDone,
             _home.CanLevelUp(data));

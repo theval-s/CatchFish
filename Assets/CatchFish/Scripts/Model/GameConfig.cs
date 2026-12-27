@@ -1,41 +1,30 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>
-/// Game content shared by all players. Lives on the server, where the dev API can change it
-/// without a client update; read-only on the client.
-/// </summary>
+/// <summary>Game content shared by all players, bundled in Resources/LocalGame.json.</summary>
 public class GameConfig
 {
-    /// <summary>Goes up with every change made through the dev API.</summary>
+    /// <summary>Bundled content revision, independent of the save format.</summary>
     public int Version { get; set; }
 
     public FeatureFlags Features { get; set; } = new FeatureFlags();
     public List<FishType> Fish { get; set; } = new List<FishType>();
     public List<QuestData> Quests { get; set; } = new List<QuestData>();
     public List<int> StartingQuests { get; set; } = new List<int>();
-    public List<GearUpgradeData> Gear { get; set; } = new List<GearUpgradeData>();
     public DailyRewardTrack DailyRewards { get; set; } = new DailyRewardTrack();
-    public EnergyConfig Energy { get; set; } = new EnergyConfig();
     public SchoolConfig School { get; set; } = new SchoolConfig();
     public List<HomeObjectData> Home { get; set; } = new List<HomeObjectData>();
-
-    /// <summary>Packs the player buys with gems; the server owns the purchase (see <see cref="ShopService"/>).</summary>
-    public List<ShopPack> Shop { get; set; } = new List<ShopPack>();
-
-    /// <summary>What one gem pays for when a home upgrade is short of laundered rubles.</summary>
-    public int LrPerGem { get; set; } = 50;
 
     /// <summary>Shown in the hub before the first run.</summary>
     public List<DialogLine> IntroDialog { get; set; } = new List<DialogLine>();
 }
 
-/// <summary>Switches for whole systems so one can be turned off from the server without a client update.</summary>
+/// <summary>Feature switches in the bundled game config.</summary>
 public class FeatureFlags
 {
     public bool School { get; set; } = true;
     public bool Home { get; set; } = true;
-    public bool DailyRewards { get; set; } = true;
+    public bool DailyRewards { get; set; }
     public bool Shop { get; set; } = true;
 }
 
@@ -88,45 +77,24 @@ public class QuestData
     /// <summary>Quests added to the player after this one is completed.</summary>
     public List<int> UnlocksId { get; set; } = new List<int>();
 
-    /// <summary>The server opens it for every player who hasn't done it, not only through unlocks.</summary>
+    /// <summary>Open automatically for every player who hasn't done it.</summary>
     public bool AutoStart { get; set; }
 }
 
 /// <summary>One reward per login day; after the last day the track starts over. Missed days cost nothing.</summary>
 public class DailyRewardTrack
 {
-    /// <summary>Where the server's calendar day starts: +3 = midnight in Moscow.</summary>
+    /// <summary>Where the reward day starts: +3 = midnight in Moscow.</summary>
     public int UtcOffsetHours { get; set; }
 
     /// <summary>One reward per day: resource id → amount.</summary>
     public List<Dictionary<string, int>> Days { get; set; } = new List<Dictionary<string, int>>();
 }
 
-/// <summary>Each run costs energy; it comes back over time or for gems.</summary>
-public class EnergyConfig
-{
-    public int Max { get; set; } = 5;
-    public int RegenMinutes { get; set; } = 20;
-    public int RunCost { get; set; } = 1;
-    public int RefillGems { get; set; } = 10;
-}
-
-/// <summary>A shop pack: pay <see cref="Gems"/> gems, get <see cref="Rewards"/> (the same resource
-/// map as the daily track; never gems — that's what the player pays with).</summary>
-public class ShopPack
-{
-    public string Id { get; set; }
-    public string Title { get; set; }
-    public int Gems { get; set; }
-
-    /// <summary>Resource id → amount.</summary>
-    public Dictionary<string, int> Rewards { get; set; } = new Dictionary<string, int>();
-}
-
 /// <summary>The school: classes that launder dirty rubles and earn reputation every minute.</summary>
 public class SchoolConfig
 {
-    /// <summary>The most minutes the server counts between two requests.</summary>
+    /// <summary>Maximum minutes credited between two profile updates.</summary>
     public int OfflineCapMinutes { get; set; }
 
     public List<SchoolClassData> Classes { get; set; } = new List<SchoolClassData>();
@@ -189,32 +157,6 @@ public class HomeLevelData
     public List<int> PrerequisiteQuests { get; set; } = new List<int>();
 }
 
-/// <summary>One fishing gear upgrade track: value grows linearly, price grows exponentially.</summary>
-public class GearUpgradeData
-{
-    public string Id { get; set; }
-    public string Title { get; set; }
-    public string Unit { get; set; }
-    public int MaxLevel { get; set; }
-    public int BaseCost { get; set; }
-    public float CostGrowth { get; set; }
-    public float BaseValue { get; set; }
-    public float ValuePerLevel { get; set; }
-
-    public float ValueAt(int level) => BaseValue + ValuePerLevel * Math.Min(level, MaxLevel);
-
-    public int CostAt(int level) => (int)Math.Round(BaseCost * Math.Pow(CostGrowth, level));
-}
-
-/// <summary>Ids of the gear tracks in <see cref="GameConfig.Gear"/>.</summary>
-public static class GearIds
-{
-    public const string LineLength = "lineLength";
-    public const string LineDurability = "lineDurability";
-    public const string HookCapacity = "hookCapacity";
-    public const string ReelSpeed = "reelSpeed";
-}
-
 /// <summary>Special fish (<see cref="FishType.Kind"/>).</summary>
 public static class FishKinds
 {
@@ -224,6 +166,6 @@ public static class FishKinds
     /// <summary>Hooking it shocks the fish already on the hook: they pay half.</summary>
     public const string Eel = "eel";
 
-    /// <summary>Takes the hook with the whole catch; its negative value is the fine.</summary>
+    /// <summary>Takes the hook with the whole catch.</summary>
     public const string Shark = "shark";
 }

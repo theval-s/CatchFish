@@ -17,7 +17,7 @@ public class Fish : MonoBehaviour
 {
     [Header("Hooked pose")]
     [Tooltip("Seconds to ease into the hanging pose and react to hook movement.")]
-    [SerializeField] private float hookedSmoothTime = 0.35f;
+    [SerializeField] private float hookedSmoothTime = 0.18f;
     [Tooltip("Maximum randomized resting tilt away from head-up, in degrees.")]
     [SerializeField] private float restingTilt = 10f;
     [Tooltip("Gentle sway amplitude in degrees; each fish has its own phase and frequency.")]
@@ -37,10 +37,22 @@ public class Fish : MonoBehaviour
     private float _halfWidth;
     private Vector2 _velocity;
     private float _gravity;
+    private float _fallGravity;
+    private float _altitude;
+    private float _compressionStart;
+    private float _heightScale = 1f;
+    private float _lowerEdge = float.NegativeInfinity;
+    private float _lowerMargin;
+    private float _launchHeightFactor;
+    private float _riseTimeFactor;
+    private float _naturalRiseSpeed;
     private readonly FishSwimmingBehavior _swimming = new FishSwimmingBehavior();
     private readonly FishArmor _armor = new FishArmor();
     private SpriteRenderer _renderer;
     private Vector3 _baseScale;
+    private Vector2 _bodyCenter;
+    private Vector2 _bodyRadii;
+    private Vector2 _swimStep;
     private Color _baseColor;
     private float _originY;
     private float _minY;
@@ -67,21 +79,24 @@ public class Fish : MonoBehaviour
     private Vector3 _shotScale;
 
     public const float ShotExitSeconds = 0.24f;
+    private const float HorizontalDrag = 1.75f;
+    private const float MaxFallSpeed = 5.6f;
+    private const float MaxBounceHeight = 1.6f;
 
     public FishType Type { get; private set; }
     public FishState State { get; private set; }
     public float Radius => Type.Size * 0.5f * _radiusScale;
     public Vector2 Position => transform.position;
+    public float VerticalSpeed => _velocity.y;
+    public bool InTractorBeam { get; private set; }
+    public float FlightAltitude => State == FishState.Airborne && _gravity < 0f ? _altitude : Position.y;
     public int HitsLeft => _armor.HitsLeft;
-
-    /// <summary>Set after the fish bumps the sinking hook, so one fish can't hit it twice.</summary>
-    public bool HasHitHook { get; set; }
 
     /// <summary>Shocked by an eel hooked after it: pays half.</summary>
     public bool IsShocked { get; private set; }
 
     /// <summary>True once an airborne fish falls back into the water.</summary>
-    public bool HasFallenIntoWater => State == FishState.Airborne && _velocity.y < 0f && transform.position.y < 0f;
+    public bool HasFallenIntoWater => State == FishState.Airborne && _velocity.y < 0f && FlightAltitude < 0f;
 
     private void Update()
     {
@@ -112,10 +127,7 @@ public class Fish : MonoBehaviour
         }
     }
 
-    private void LateUpdate()
-    {
-        UpdateHookedPose(Time.deltaTime);
-    }
+    private void LateUpdate() => UpdateHookedPose(Time.deltaTime);
 
     /// <summary>Called once, right after the spawner instantiates the fish. Fish aren't pooled.</summary>
     public void Init(FishType type, FishSkin skin, float direction, float halfWidth,
@@ -128,6 +140,8 @@ public class Fish : MonoBehaviour
         _mouthPosition = skin.MouthPosition;
         _headUpAngle = skin.HeadUpAngle;
         behavior = behavior ?? new FishBehaviorSettings();
+        _launchHeightFactor = behavior.LaunchHeightFactor;
+        _riseTimeFactor = behavior.RiseTimeFactor;
         _armor.Reset(behavior.AirborneHits);
         _swimming.Reset(behavior, _direction, () => Random.value);
         _originY = transform.position.y;
@@ -157,6 +171,10 @@ public class Fish : MonoBehaviour
             _baseScale = new Vector3(type.Size * 1.5f, type.Size, 1f);
         }
 
+        var bounds = skin.sprite != null ? skin.sprite.bounds : new Bounds(Vector3.zero, Vector3.one);
+        _bodyCenter = (Vector2)bounds.min + Vector2.Scale(skin.Body.center, bounds.size);
+        _bodyRadii = Vector2.Scale(skin.Body.size, bounds.extents);
+        _swimStep = Vector2.zero;
         _baseColor = skin.color;
         // Art faces right; fish swimming left are mirrored.
         ShowBasePose(_direction < 0f);
@@ -167,7 +185,25 @@ public class Fish : MonoBehaviour
         _wrapSpan = Mathf.Max(0.01f, _halfWidth + Mathf.Max(Radius, spriteHalfWidth) * maxScale);
     }
 
-    public void AttachToHook(Transform hook, Vector3 localOffset)
+    /// <summary>Sweep the bend against the swimming body, accounting for both objects' motion.</summary>
+    public bool TouchesHook(Vector2 bend, Vector2 hookStep, float radius)
+    {
+        var scale = (Vector2)transform.localScale;
+        var reach = Vector2.Scale(_bodyRadii, scale) + Vector2.one * radius;
+        var center = _bodyCenter;
+        if (_flipped)
+        {
+            center.x = -center.x;
+        }
+
+        // In the ellipse's unit circle, the nearest point of the relative path decides contact.
+        var end = (bend - Position - Vector2.Scale(center, scale)) / reach;
+        var step = (hookStep - _swimStep) / reach;
+        var t = step.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(end, step) / step.sqrMagnitude) : 0f;
+        return (end - step * t).sqrMagnitude <= 1f;
+    }
+
+    public void AttachToHook(Transform hook, Vector3 localOffset, float fanAngle = 0f)
     {
         CancelSwimming();
         State = FishState.Hooked;
@@ -181,7 +217,7 @@ public class Fish : MonoBehaviour
         {
             headUp = 180f - headUp;
         }
-        _restingAngle = headUp + Random.Range(-restingTilt, restingTilt);
+        _restingAngle = headUp + fanAngle + Random.Range(-restingTilt, restingTilt);
         _swayPhase = Random.Range(0f, Mathf.PI * 2f);
         _swayFrequency = Random.Range(swayFrequency.x, swayFrequency.y);
         transform.SetParent(hook, true);
@@ -192,17 +228,69 @@ public class Fish : MonoBehaviour
     {
         CancelSwimming();
         State = FishState.Airborne;
+        _renderer.sortingOrder = 8;
         transform.SetParent(null, true);
         _hook = null;
         transform.position = from;
+        _altitude = from.y;
+        InTractorBeam = false;
+        _heightScale = 1f;
+        _lowerEdge = float.NegativeInfinity;
         _velocity = velocity;
-        _gravity = gravity;
+        _naturalRiseSpeed = Mathf.Max(0f, velocity.y);
+        _gravity = _fallGravity = gravity;
         _tractorScale = 1f;
         _angularVelocity = Random.Range(tumbleSpeed.x, tumbleSpeed.y) * (Random.value < 0.5f ? -1f : 1f);
     }
 
+    /// <summary>Fan out from the hook and rise by the requested height, adjusted for this species.</summary>
+    public void LaunchToLane(float targetX, float height, float gravity, float variation,
+        float separation = 1f, float fallGravity = -2.6f)
+    {
+        var from = Position;
+        // Solve for rise acceleration from h = -a*t²/2. Individual height variation and
+        // springs stretch the rise time by sqrt(height), without changing acceleration.
+        var timeFactor = Mathf.Lerp(Mathf.Sqrt(_launchHeightFactor), _riseTimeFactor, separation);
+        var acceleration = gravity * _launchHeightFactor / (timeFactor * timeFactor);
+        var speed = Mathf.Sqrt(-2f * acceleration * height * _launchHeightFactor * variation);
+        var limit = Mathf.Max(0f, _halfWidth - Radius);
+        var lane = Mathf.Clamp(targetX, -limit, limit);
+        Launch(from, new Vector2((lane - from.x) * HorizontalDrag, speed), acceleration);
+        _fallGravity = fallGravity;
+    }
+
+    public void FrameFlight(float compressionStart, float heightScale, float center, float halfHeight)
+    {
+        if (State == FishState.Airborne && _gravity < 0f)
+        {
+            _compressionStart = compressionStart;
+            _heightScale = heightScale;
+            _lowerEdge = center - halfHeight * 0.5f;
+            _lowerMargin = Mathf.Max(0.1f, halfHeight * 0.3f - Radius);
+            ShowFlightPosition(Position.x);
+        }
+    }
+
+    private void ShowFlightPosition(float x)
+    {
+        // All high fish share one scale, so nearby targets retain their order and spacing.
+        // The sprite, aim point, explosion and drone all share one transform.
+        var y = _altitude;
+        if (y > _compressionStart)
+        {
+            y = _compressionStart + (y - _compressionStart) * _heightScale;
+        }
+        // Leave the lowest targets visible during a drone rescue.
+        if (y < _lowerEdge)
+        {
+            y = _lowerEdge - _lowerMargin * (1f - Mathf.Exp((y - _lowerEdge) / _lowerMargin));
+        }
+        transform.position = new Vector3(x, y, transform.position.z);
+    }
+
     public void BeginTractorPull()
     {
+        InTractorBeam = true;
         _velocity = Vector2.zero;
         _gravity = 0f;
     }
@@ -227,7 +315,10 @@ public class Fish : MonoBehaviour
         position.x = FishSchoolLayout.Wrap(position.x + moveX, _wrapSpan);
         // Integrate lunge displacement, but derive oscillation from a fixed spawn origin (never cumulative).
         _originY = Mathf.Clamp(_originY + moveY, _minY, _maxY);
+        var previousY = position.y;
         position.y = Mathf.Clamp(_originY + _swimming.WaveOffset, _minY, _maxY);
+        // A wrap across the screen isn't a swim through every hook along the way.
+        _swimStep = new Vector2(moveX, position.y - previousY);
         transform.position = position;
         ShowSwimPose();
     }
@@ -245,17 +336,38 @@ public class Fish : MonoBehaviour
     }
 
     /// <summary>Returns true only on the lethal airborne hit; callers award the fish once.</summary>
-    public bool TryShoot()
+    public bool TryShoot(int damage = 1)
     {
-        if (State != FishState.Airborne || _armor.HitsLeft <= 0)
+        if (State != FishState.Airborne || _armor.HitsLeft <= 0 || damage <= 0)
         {
             return false;
         }
 
-        var lethal = _armor.TryHit();
-        _damageFlash = 0.14f;
+        var lethal = _armor.TryHit(damage);
+        _damageFlash = 0.065f;
+        if (!lethal)
+        {
+            KnockUp();
+        }
         ApplyDamageVisual();
         return lethal;
+    }
+
+    private void KnockUp()
+    {
+        // The drone owns the position of a fish in its beam.
+        if (_gravity >= 0f)
+        {
+            return;
+        }
+
+        // Preserve the original pistol lift even under the lighter flight gravity.
+        var bounceSquared = -2f * _gravity * 0.625f * _launchHeightFactor;
+        var rising = Mathf.Max(0f, _velocity.y);
+        // Add height (proportional to speed squared), capping just the bonus. Even an early
+        // burst can never slow the initial throw or stack an unlimited amount of extra lift.
+        var limitSquared = _naturalRiseSpeed * _naturalRiseSpeed - 2f * _gravity * MaxBounceHeight;
+        _velocity.y = Mathf.Sqrt(Mathf.Min(rising * rising + bounceSquared, limitSquared));
     }
 
     public void PlayShotExit(Vector2 tapPoint)
@@ -362,9 +474,8 @@ public class Fish : MonoBehaviour
 
     private void ApplyDamageVisual()
     {
-        // Persistent, distinct states after both nonlethal armor hits, plus a short impact flash.
         var damage = _armor.Damage;
-        _renderer.color = _damageFlash > 0f ? Color.white
+        _renderer.color = _damageFlash > 0f ? new Color(2f, 2f, 2f)
             : Color.Lerp(_baseColor, new Color(1f, 0.28f, 0.15f), damage * 0.85f);
         ApplyAirborneScale();
     }
@@ -383,8 +494,35 @@ public class Fish : MonoBehaviour
             return;
         }
 
-        _velocity.y += _gravity * seconds;
-        transform.position += (Vector3)(_velocity * seconds);
         transform.Rotate(0f, 0f, _angularVelocity * seconds, Space.World);
+        if (InTractorBeam)
+        {
+            return; // The tractor beam moves the transform directly.
+        }
+
+        var remaining = Mathf.Exp(-HorizontalDrag * seconds);
+        var x = Position.x + _velocity.x * (1f - remaining) / HorizontalDrag;
+        _velocity.x *= remaining;
+        _naturalRiseSpeed = Mathf.Max(0f, _naturalRiseSpeed + _gravity * seconds);
+
+        // Split at both transitions so a long frame covers the same distance as short ones.
+        if (_gravity < 0f && _velocity.y + _gravity * seconds <= 0f)
+        {
+            if (_velocity.y > 0f)
+            {
+                var rise = -_velocity.y / _gravity;
+                _altitude += 0.5f * _velocity.y * rise;
+                seconds = Mathf.Max(0f, seconds - rise);
+                _velocity.y = 0f;
+            }
+            _gravity = _fallGravity;
+            _velocity.y = Mathf.Max(-MaxFallSpeed, _velocity.y);
+            var accelerating = Mathf.Min((-MaxFallSpeed - _velocity.y) / _gravity, seconds);
+            _altitude -= MaxFallSpeed * (seconds - accelerating);
+            seconds = accelerating;
+        }
+        _altitude += (_velocity.y + 0.5f * _gravity * seconds) * seconds;
+        _velocity.y += _gravity * seconds;
+        ShowFlightPosition(x);
     }
 }

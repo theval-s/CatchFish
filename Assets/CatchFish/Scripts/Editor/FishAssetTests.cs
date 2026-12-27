@@ -7,7 +7,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>The runtime art contract shared by server species and the client catalogs.</summary>
+/// <summary>The runtime art contract shared by local species and the client catalogs.</summary>
 public class FishAssetTests
 {
     private const string SettingsPath = "Assets/CatchFish/Settings/";
@@ -24,6 +24,9 @@ public class FishAssetTests
     [TestCase("f10", "snapper", 56, 40)]
     [TestCase("f11", "armored-grouper", 64, 48)]
     [TestCase("f12", "angler", 56, 48)]
+    [TestCase("f13", "bomb-fish", 48, 40)]
+    [TestCase("f14", "electric-eel", 80, 32)]
+    [TestCase("f15", "shark", 80, 48)]
     public void RuntimeSpriteMatchesSpeciesArtContract(string id, string filename, int width, int height)
     {
         var catalog = AssetDatabase.LoadAssetAtPath<FishSkinCatalog>(SettingsPath + "FishSkinCatalog.asset");
@@ -59,14 +62,14 @@ public class FishAssetTests
     }
 
     [Test]
-    public void ServerRosterHasExactlyOneExplicitSkinAndBehaviorMappingPerSpecies()
+    public void LocalRosterHasExactlyOneExplicitSkinAndBehaviorMappingPerSpecies()
     {
-        var configPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../Server/content/game_config.json"));
-        Assert.That(File.Exists(configPath), Is.True, "Run from the repository root Unity project; server roster is required.");
+        var configPath = Path.Combine(Application.dataPath, "CatchFish/Resources/LocalGame.json");
+        Assert.That(File.Exists(configPath), Is.True);
         var config = JsonConvert.DeserializeObject<GameConfig>(File.ReadAllText(configPath));
         var ids = config.Fish.Select(fish => fish.Id).ToArray();
-        Assert.That(ids, Is.EquivalentTo(Enumerable.Range(1, 12).Select(index => "f" + index)));
-        Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length), "Duplicate server IDs");
+        Assert.That(ids, Is.EquivalentTo(Enumerable.Range(1, 15).Select(index => "f" + index)));
+        Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length), "Duplicate fish IDs");
 
         var skins = AssetDatabase.LoadAssetAtPath<FishSkinCatalog>(SettingsPath + "FishSkinCatalog.asset");
         var behaviors = AssetDatabase.LoadAssetAtPath<FishBehaviorCatalog>(SettingsPath + "FishBehaviorCatalog.asset");
@@ -93,8 +96,8 @@ public class FishAssetTests
         }
 
         // Inspect explicit entries: Get() fallbacks would conceal an omitted cruise species.
-        Assert.That(skinIds, Is.EquivalentTo(ids), "Skin roster differs from server roster");
-        Assert.That(behaviorIds, Is.EquivalentTo(ids), "Behavior roster differs from server roster");
+        Assert.That(skinIds, Is.EquivalentTo(ids), "Skin roster differs from local roster");
+        Assert.That(behaviorIds, Is.EquivalentTo(ids), "Behavior roster differs from local roster");
     }
 }
 #endif

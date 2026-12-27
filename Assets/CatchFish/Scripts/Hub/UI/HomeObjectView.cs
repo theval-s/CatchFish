@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The upgrade popup of a home object: its level, picture, progress, and the Upgrade, gem and Level up
+/// The upgrade popup of a home object: its level, picture, progress, and the Upgrade and Level up
 /// buttons. Opening and closing is pure UI.
 /// </summary>
 public class HomeObjectView : MonoBehaviour
@@ -19,12 +19,9 @@ public class HomeObjectView : MonoBehaviour
     [SerializeField] private TMP_Text questsText;
     [SerializeField] private Button upgradeButton;
     [SerializeField] private TMP_Text upgradeLabel;
-    [SerializeField] private Button gemsButton;
-    [SerializeField] private TMP_Text gemsLabel;
     [SerializeField] private Button levelUpButton;
 
     public event Action UpgradeClicked;
-    public event Action GemsClicked;
     public event Action LevelUpClicked;
 
     private void Awake() => Close();
@@ -41,15 +38,12 @@ public class HomeObjectView : MonoBehaviour
     }
 
     /// <summary>Null text hides that part.</summary>
-    public void ShowActions(string upgradeText, bool canUpgrade, string gemsText, bool canUseGems, string questsLine,
+    public void ShowActions(string upgradeText, bool canUpgrade, string questsLine,
         bool showLevelUp, bool canLevelUp)
     {
         upgradeButton.gameObject.SetActive(upgradeText != null);
         upgradeLabel.text = upgradeText;
         upgradeButton.interactable = canUpgrade;
-        gemsButton.gameObject.SetActive(gemsText != null);
-        gemsLabel.text = gemsText;
-        gemsButton.interactable = canUseGems;
         questsText.gameObject.SetActive(questsLine != null);
         questsText.text = questsLine;
         levelUpButton.gameObject.SetActive(showLevelUp);
@@ -63,8 +57,6 @@ public class HomeObjectView : MonoBehaviour
     public void Close() => popup.SetActive(false);
 
     public void Upgrade() => UpgradeClicked?.Invoke();
-
-    public void PayWithGems() => GemsClicked?.Invoke();
 
     public void LevelUp() => LevelUpClicked?.Invoke();
 }

@@ -44,8 +44,9 @@ public class FishingHudPresenter : IStartable, ITickable, IDisposable
         var hook = _controller.Hook;
         var hint = _controller.DronePullingFish ? "Shoot the fish in the beam!" : PhaseHint(session.Phase);
         var depth = Mathf.Max(0f, hook.Depth);
-        _view.Show(hint, depth, session.MaxDepth, Mathf.Max(0, hook.HitsLeft),
-            hook.Caught.Count, hook.Capacity, session.Earnings);
+        _view.Show(hint, depth, session.MaxDepth, session.Gun.Title, hook.Caught.Count,
+            session.Earnings, session.Phase == FishingPhase.Shooting, session.Gun.Automatic,
+            session.Phase == FishingPhase.Descent && session.Tools.Fuel > 0f);
 
         // Out of the water the depth says nothing, and the gauge would cover the fish to shoot.
         if (session.Phase == FishingPhase.Descent || session.Phase == FishingPhase.Ascent)

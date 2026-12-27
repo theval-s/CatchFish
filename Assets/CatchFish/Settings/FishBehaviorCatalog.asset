@@ -15,12 +15,35 @@ MonoBehaviour:
   profiles:
   - fishIds:
     - f1
+    settings:
+      pattern: 0
+      weight: 1
+      airborneHits: 3
+  - fishIds:
+    - f13
+    - f15
+    settings:
+      pattern: 0
+      weight: 2
+      airborneHits: 1
+  - fishIds:
     - f2
+    settings:
+      pattern: 0
+      weight: 0
+      airborneHits: 4
+  - fishIds:
     - f5
+    settings:
+      pattern: 0
+      weight: 0
+      airborneHits: 8
+  - fishIds:
     - f7
     settings:
       pattern: 0
-      airborneHits: 1
+      weight: 0
+      airborneHits: 10
   - fishIds:
     - f3
     settings:
@@ -31,7 +54,8 @@ MonoBehaviour:
       schoolVerticalOffset: 0.2
       schoolSpacing: 0.2
       schoolGap: 1.2
-      airborneHits: 1
+      weight: 1
+      airborneHits: 3
   - fishIds:
     - f4
     settings:
@@ -42,21 +66,25 @@ MonoBehaviour:
       activeSeconds: 0.6
       speedMultiplier: 3
       recoverySeconds: 0.8
-      airborneHits: 1
+      weight: 1
+      airborneHits: 4
   - fishIds:
     - f6
     settings:
       pattern: 1
       waveAmplitude: 0.25
       wavePeriod: 4.5
-      airborneHits: 1
+      weight: 1
+      airborneHits: 2
   - fishIds:
     - f8
+    - f14
     settings:
       pattern: 1
       waveAmplitude: 0.45
       wavePeriod: 3.2
-      airborneHits: 1
+      weight: 0
+      airborneHits: 6
   - fishIds:
     - f9
     settings:
@@ -67,7 +95,8 @@ MonoBehaviour:
       activeSeconds: 2
       inflatedScale: 1.65
       recoverySeconds: 1
-      airborneHits: 1
+      weight: 2
+      airborneHits: 6
   - fishIds:
     - f10
     settings:
@@ -77,12 +106,14 @@ MonoBehaviour:
       activeSeconds: 0.5
       speedMultiplier: 3
       recoverySeconds: 2
-      airborneHits: 1
+      weight: 0
+      airborneHits: 8
   - fishIds:
     - f11
     settings:
       pattern: 0
-      airborneHits: 3
+      weight: 2
+      airborneHits: 16
   - fishIds:
     - f12
     settings:
@@ -93,4 +124,5 @@ MonoBehaviour:
       activeSeconds: 0.8
       speedMultiplier: 3.5
       recoverySeconds: 1.2
-      airborneHits: 1
+      weight: 2
+      airborneHits: 10

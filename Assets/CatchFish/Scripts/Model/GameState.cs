@@ -2,16 +2,14 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// The player's profile. The backend owns it: the client gets the whole profile back after every
-/// action and never sends it. Split into parts that belong to different services.
+/// A snapshot of the device profile after an action. Each domain service reads its own section.
 /// </summary>
 public class GameState
 {
     public PlayerState Player { get; set; } = new PlayerState();
     public QuestProgressState Quests { get; set; } = new QuestProgressState();
-    public UpgradeProgressState Upgrades { get; set; } = new UpgradeProgressState();
+    public EquipmentState Equipment { get; set; } = new EquipmentState();
     public DailyRewardState Daily { get; set; } = new DailyRewardState();
-    public EnergyState Energy { get; set; } = new EnergyState();
     public SchoolState School { get; set; } = new SchoolState();
 
     /// <summary>Home object id → its level; untouched objects aren't here.</summary>
@@ -23,18 +21,17 @@ public class GameState
     /// <summary>The fishing run the backend expects results for, or null.</summary>
     public ActiveRunState ActiveRun { get; set; }
 
-    /// <summary>Server time of the last change.</summary>
+    /// <summary>UTC time of the last change.</summary>
     public DateTime SavedAt { get; set; }
 }
 
 /// <summary>The nickname, currencies, the fish collection and how many fishing runs were finished.</summary>
 public class PlayerState
 {
-    /// <summary>Shown to the player; the server gives every profile one ("Fisher1234") until they change it.</summary>
+    /// <summary>Shown to the player until they change it.</summary>
     public string Nickname { get; set; } = "";
 
     public int RunsCompleted { get; set; }
-    public int Gems { get; set; }
     public int LaunderedRubles { get; set; }
     public int DirtyRubles { get; set; }
     public int Reputation { get; set; }
@@ -50,7 +47,6 @@ public class PlayerState
             case ResourceIds.DirtyRubles: return DirtyRubles;
             case ResourceIds.LaunderedRubles: return LaunderedRubles;
             case ResourceIds.Reputation: return Reputation;
-            case ResourceIds.Gems: return Gems;
         }
 
         if (ResourceIds.IsFish(id))
@@ -74,9 +70,6 @@ public class PlayerState
             case ResourceIds.Reputation:
                 Reputation = value;
                 return;
-            case ResourceIds.Gems:
-                Gems = value;
-                return;
         }
 
         if (ResourceIds.IsFish(id))
@@ -96,22 +89,14 @@ public class QuestProgressState
     public List<int> Completed { get; set; } = new List<int>();
 }
 
-/// <summary>Levels of everything the player has upgraded.</summary>
-public class UpgradeProgressState
-{
-    /// <summary>Gear id → level.</summary>
-    public Dictionary<string, int> GearLevels { get; set; } = new Dictionary<string, int>();
-}
-
 /// <summary>A fishing run the backend has started, with what it needs to check the results.</summary>
 public class ActiveRunState
 {
     public string Id { get; set; }
     public DateTime StartedAt { get; set; }
 
-    // Gear at the start of the run: the results can't go deeper or hold more fish than this.
+    // Line reach at the start of the run.
     public float MaxDepth { get; set; }
-    public int Capacity { get; set; }
 }
 
 /// <summary>Where the player is in the daily reward track.</summary>
@@ -120,20 +105,11 @@ public class DailyRewardState
     /// <summary>Index of the reward the next claim gives.</summary>
     public int NextDay { get; set; }
 
-    /// <summary>Server calendar day of the last claim (days since 1970); -1 = never.</summary>
+    /// <summary>Last claim day in the reward track's time zone (days since 1970); -1 = never.</summary>
     public int LastClaimDay { get; set; } = -1;
 }
 
-/// <summary>Energy as of <see cref="UpdatedAt"/>; <see cref="EnergyService"/> adds what came back since.</summary>
-public class EnergyState
-{
-    public int Amount { get; set; }
-
-    /// <summary>When the next point started to regenerate (server time).</summary>
-    public DateTime UpdatedAt { get; set; }
-}
-
-/// <summary>The player's school classes; the server pays them out on every request.</summary>
+/// <summary>The player's school classes and the time already accounted for.</summary>
 public class SchoolState
 {
     /// <summary>Class id → state; untouched classes aren't here.</summary>

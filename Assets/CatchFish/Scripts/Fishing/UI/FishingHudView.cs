@@ -1,15 +1,16 @@
 using TMPro;
 using UnityEngine;
 
-/// <summary>Corner HUD and depth gauge during a run, plus the "+$12" popups where fish are shot.</summary>
+/// <summary>Run totals, phase-specific controls, depth gauge and shot rewards.</summary>
 public class FishingHudView : MonoBehaviour
 {
     [SerializeField] private GameObject panel;
     [SerializeField] private TMP_Text phaseText;
     [SerializeField] private TMP_Text depthText;
-    [SerializeField] private TMP_Text hitsText;
+    [SerializeField] private TMP_Text weaponText;
     [SerializeField] private TMP_Text catchText;
     [SerializeField] private TMP_Text earnedText;
+    [SerializeField] private TMP_Text hintText;
 
     [Header("Depth gauge")]
     [SerializeField] private GameObject depthGauge;
@@ -28,12 +29,17 @@ public class FishingHudView : MonoBehaviour
 
     public void SetVisible(bool visible) => panel.SetActive(visible);
 
-    public void Show(string phase, float depth, float maxDepth, int hitsLeft, int caught, int capacity, int earned)
+    public void Show(string phase, float depth, float maxDepth, string weapon, int caught, int earned,
+        bool shooting, bool automatic, bool hasDrill)
     {
         phaseText.text = phase;
+        depthText.gameObject.SetActive(!shooting);
+        weaponText.gameObject.SetActive(shooting);
         depthText.text = $"Depth: {depth:0} / {maxDepth:0} m";
-        hitsText.text = $"Hits left: {hitsLeft}";
-        catchText.text = $"On hook: {caught} / {capacity}";
+        weaponText.text = weapon;
+        hintText.text = shooting ? (automatic ? "Hold to fire" : "Tap to fire") :
+            hasDrill ? (Application.isMobilePlatform ? "2nd finger: drill" : "Hold RMB to drill") : "Drag to steer";
+        catchText.text = $"Caught: {caught}";
         earnedText.text = $"Earned: {earned} DR";
     }
 

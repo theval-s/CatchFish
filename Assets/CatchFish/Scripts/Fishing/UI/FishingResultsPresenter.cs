@@ -45,7 +45,7 @@ public class FishingResultsPresenter : IStartable, IDisposable
         var notes = new StringBuilder();
         if (!saved)
         {
-            notes.AppendLine("Not saved: the server didn't accept the run.");
+            notes.AppendLine("Could not save this catch on the device.");
         }
         if (!string.IsNullOrEmpty(_flow.ResultsNotice))
         {
@@ -54,11 +54,7 @@ public class FishingResultsPresenter : IStartable, IDisposable
         if (session.BittenBy != null)
         {
             var shark = _config.GetFish(session.BittenBy);
-            notes.AppendLine($"A {shark.Name} took the hook! Fine: {-shark.Value} DR");
-        }
-        if (session.Destroyed > 0)
-        {
-            notes.AppendLine($"Blown up: {session.Destroyed} fish");
+            notes.AppendLine($"A {shark.Name} took the hook and the whole catch!");
         }
         if (session.StolenByDrone)
         {

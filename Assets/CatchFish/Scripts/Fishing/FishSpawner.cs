@@ -14,19 +14,23 @@ public class FishSpawner : MonoBehaviour
     [SerializeField] private float halfWidth = 3f;
 
     [Header("Density")]
-    [SerializeField] private float firstSpawnDepth = 6f;
+    [SerializeField] private float firstSpawnDepth = 4f;
+    [SerializeField] private float shallowDensity = 1.34f;
     [SerializeField] private float bandHeight = 4f;
     [SerializeField] private float groupsPerBand = 0.8f;
     [SerializeField] private float extraGroupsPer100m = 1.2f;
 
     [Header("Patterns")]
-    [SerializeField] private float patternStartDepth = 35f;
+    [SerializeField] private float patternStartDepth = 18f;
     [Range(0f, 1f)] [SerializeField] private float patternChance = 0.25f;
 
     private readonly List<Fish> _fish = new List<Fish>();
     private readonly List<FishType> _candidates = new List<FishType>();
     private ConfigService _config;
     private bool _withSharks = true;
+    private DepthPreset _preset;
+    private int _band;
+    private float _direction;
 
     public float HalfWidth => halfWidth;
     public IReadOnlyList<Fish> AllFish => _fish;
@@ -43,10 +47,25 @@ public class FishSpawner : MonoBehaviour
         Clear();
         _withSharks = withSharks;
 
-        // Spawn a bit below max depth too, so the bottom of the line doesn't look empty.
-        var lastDepth = maxDepth + bandHeight * 2f;
+        // Fill the view below the hook, but avoid squeezing a whole extra band against the seabed.
+        var seabed = 0f;
+        foreach (var species in _config.Config.Fish)
+        {
+            seabed = Mathf.Max(seabed, species.MaxDepth);
+        }
+        var lastDepth = Mathf.Min(maxDepth + bandHeight * 2f, seabed - bandHeight);
+        var previousRegion = -1;
+        _band = 0;
+        _direction = RandomDirection();
         for (var depth = firstSpawnDepth; depth <= lastDepth; depth += bandHeight)
         {
+            var region = DepthPreset.Region(depth);
+            if (previousRegion != region)
+            {
+                previousRegion = region;
+                _preset = new DepthPreset(region, (DepthPreset.Style)Random.Range(0, 5));
+            }
+
             CollectCandidates(depth);
             if (_candidates.Count == 0)
             {
@@ -54,8 +73,10 @@ public class FishSpawner : MonoBehaviour
             }
 
             var groups = RollGroupCount(depth);
+            _band++;
             for (var i = 0; i < groups; i++)
             {
+                _direction = _preset.AlternateDirections ? -_direction : RandomDirection();
                 var data = PickWeighted();
                 var groupDepth = depth + Random.Range(0f, bandHeight);
                 SpawnGroup(data, groupDepth);
@@ -97,11 +118,12 @@ public class FishSpawner : MonoBehaviour
         {
             SpawnSchool(data, depth, behavior);
         }
-        else if (depth < patternStartDepth || Random.value > patternChance)
+        else if (depth < patternStartDepth || data.IsCollectible || data.Value <= 0 || !string.IsNullOrEmpty(data.Kind)
+            || Random.value > patternChance * _preset.PatternScale * (depth < 50f ? 0.6f : 1f))
         {
             SpawnSingle(data, depth);
         }
-        else if (Random.value < 0.5f)
+        else if (Random.value < _preset.RowChance)
         {
             SpawnRow(data, depth);
         }
@@ -120,7 +142,7 @@ public class FishSpawner : MonoBehaviour
         var count = FishSchoolLayout.FitCount(Random.Range(behavior.SchoolMin, behavior.SchoolMax + 1),
             span, spacing, behavior.SchoolGap);
         var start = Random.Range(-span, span);
-        var direction = RandomDirection();
+        var direction = _direction;
         for (var i = 0; i < count; i++)
         {
             var x = FishSchoolLayout.Wrap(start + i * spacing, span);
@@ -132,20 +154,20 @@ public class FishSpawner : MonoBehaviour
     private void SpawnSingle(FishType data, float depth)
     {
         var x = Random.Range(-halfWidth + data.Size, halfWidth - data.Size);
-        CreateFish(data, new Vector2(x, -depth), RandomDirection());
+        CreateFish(data, new Vector2(x, -depth), _direction);
     }
 
     /// <summary>A row across the screen with a gap the hook has to slip through.</summary>
     private void SpawnRow(FishType data, float depth)
     {
-        const int gapSlots = 2;
+        var gapSlots = depth < 50f ? 3 : 2;
         var span = halfWidth + data.Size * 0.5f;
         var spacing = data.Size * 1.5f + 0.3f;
         var slots = Mathf.FloorToInt(2f * span / spacing);
-        var direction = RandomDirection();
+        var direction = _direction;
         var startX = Random.Range(-span, span);
 
-        for (var slot = 0; slot < slots - gapSlots; slot++)
+        for (var slot = 0; slot < Mathf.Max(1, slots - gapSlots); slot++)
         {
             var x = startX + slot * spacing;
             if (x > span)
@@ -160,9 +182,9 @@ public class FishSpawner : MonoBehaviour
     /// <summary>A vertical stack of fish: a moving wall.</summary>
     private void SpawnColumn(FishType data, float depth)
     {
-        var count = Random.Range(3, 7);
+        var count = depth < 50f ? Random.Range(2, 4) : Random.Range(3, 7);
         var x = Random.Range(-halfWidth + data.Size, halfWidth - data.Size);
-        var direction = RandomDirection();
+        var direction = _direction;
         for (var i = 0; i < count; i++)
         {
             CreateFish(data, new Vector2(x, -(depth + i * (data.Size + 0.15f))), direction);
@@ -183,7 +205,8 @@ public class FishSpawner : MonoBehaviour
         _candidates.Clear();
         foreach (var data in _config.Config.Fish)
         {
-            if (data.LivesAt(depth) && data.SpawnWeight > 0f && (_withSharks || !data.IsKind(FishKinds.Shark)))
+            if (data.LivesAt(depth) && depth < data.MaxDepth && data.SpawnWeight > 0f
+                && (_withSharks || !data.IsKind(FishKinds.Shark)))
             {
                 _candidates.Add(data);
             }
@@ -193,6 +216,7 @@ public class FishSpawner : MonoBehaviour
     private int RollGroupCount(float depth)
     {
         var expected = groupsPerBand + extraGroupsPer100m * depth / 100f;
+        expected *= _preset.Density(_band) * (depth < 50f ? shallowDensity : 1f);
         var whole = Mathf.FloorToInt(expected);
         return whole + (Random.value < expected - whole ? 1 : 0);
     }
@@ -202,13 +226,13 @@ public class FishSpawner : MonoBehaviour
         var total = 0f;
         foreach (var data in _candidates)
         {
-            total += data.SpawnWeight;
+            total += _preset.Weight(data);
         }
 
         var roll = Random.Range(0f, total);
         foreach (var data in _candidates)
         {
-            roll -= data.SpawnWeight;
+            roll -= _preset.Weight(data);
             if (roll <= 0f)
             {
                 return data;

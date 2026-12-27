@@ -43,6 +43,24 @@ public class FishingSurfaceIntro : MonoBehaviour
 
     public Transform RodTip => rodTip;
 
+    /// <summary>Fit the authored horizontal shaft between the animated grip and the line attachment.</summary>
+    public void EquipRod(Sprite sprite)
+    {
+        if (sprite == null)
+        {
+            return;
+        }
+
+        var tip = rodTip.localPosition;
+        var angle = Quaternion.FromToRotation(Vector3.right, tip.normalized);
+        var shaft = rodSprite.transform;
+        rodSprite.sprite = sprite;
+        shaft.localRotation = angle;
+        shaft.localScale = Vector3.one * (tip.magnitude / (sprite.bounds.size.x * 0.84f));
+        shaft.localPosition = tip - angle * Vector3.Scale(shaft.localScale,
+            new Vector3(sprite.bounds.size.x * 0.48f, sprite.bounds.size.y * 0.2f, 0f));
+    }
+
     public void Begin(Camera view, Hook hook, float fishingHalfWidth)
     {
         _hook = hook;
