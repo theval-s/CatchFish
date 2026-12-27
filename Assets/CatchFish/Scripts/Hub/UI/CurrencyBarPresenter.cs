@@ -22,6 +22,6 @@ public class CurrencyBarPresenter : IStartable, IDisposable
     public void Dispose() => _resources.Changed -= Refresh;
 
     private void Refresh() =>
-        _view.Show(_resources.Get(ResourceIds.Gems), _resources.Get(ResourceIds.LaunderedRubles),
+        _view.Show(_resources.Get(ResourceIds.LaunderedRubles),
             _resources.Get(ResourceIds.DirtyRubles));
 }

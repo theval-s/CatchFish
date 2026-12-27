@@ -13,14 +13,14 @@ public sealed class FishArmor
         HitsLeft = TotalHits;
     }
 
-    public bool TryHit()
+    public bool TryHit(int damage = 1)
     {
-        if (HitsLeft <= 0)
+        if (HitsLeft <= 0 || damage <= 0)
         {
             return false;
         }
 
-        HitsLeft--;
+        HitsLeft = Math.Max(0, HitsLeft - damage);
         return HitsLeft == 0;
     }
 }

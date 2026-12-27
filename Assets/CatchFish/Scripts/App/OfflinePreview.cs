@@ -15,7 +15,6 @@ public sealed class OfflinePreview : IAsyncStartable
     private readonly ProfileSyncService _profile;
     private readonly ServerTimeService _time;
     private readonly FishingService _fishing;
-    private readonly DailyRewardService _daily;
     private readonly SceneLoader _scenes;
 
     public static PreviewMode Mode
@@ -32,13 +31,12 @@ public sealed class OfflinePreview : IAsyncStartable
     }
 
     public OfflinePreview(ConfigService config, ProfileSyncService profile, ServerTimeService time,
-        FishingService fishing, DailyRewardService daily, SceneLoader scenes)
+        FishingService fishing, SceneLoader scenes)
     {
         _config = config;
         _profile = profile;
         _time = time;
         _fishing = fishing;
-        _daily = daily;
         _scenes = scenes;
     }
 
@@ -57,8 +55,6 @@ public sealed class OfflinePreview : IAsyncStartable
 
             if (Mode == PreviewMode.Hub)
             {
-                // Keep the main screen unobstructed; the reward popup can still be opened manually.
-                _daily.TryAnnounce();
                 await _scenes.LoadAsync(SceneNames.Hub);
                 return;
             }

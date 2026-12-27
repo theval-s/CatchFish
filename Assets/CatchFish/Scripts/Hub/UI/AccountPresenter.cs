@@ -55,7 +55,7 @@ public class AccountPresenter : IStartable, IDisposable
     {
         if (!_account.IsAvailable)
         {
-            _view.Show("Account sign-in is unavailable in this session.", false, false, false);
+            _view.Show("Progress is saved on this device.", false, false, false);
             return;
         }
         switch (_account.State)

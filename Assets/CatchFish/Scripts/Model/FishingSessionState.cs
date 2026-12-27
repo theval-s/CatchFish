@@ -20,9 +20,10 @@ public class FishingSessionState
 
     // Gear snapshot taken when the run starts.
     public float MaxDepth { get; set; }
-    public int Durability { get; set; }
-    public int Capacity { get; set; }
-    public float ReelSpeed { get; set; }
+    public EquipmentItem Gun { get; set; }
+    public EquipmentItem Rod { get; set; }
+    public EquipmentItem Spring { get; set; }
+    public HookTools Tools { get; set; }
 
     public float DepthReached { get; set; }
     public int Caught { get; set; }
@@ -30,9 +31,6 @@ public class FishingSessionState
     public int Lost { get; set; }
     public int Earnings { get; set; }
     public bool StolenByDrone { get; set; }
-
-    /// <summary>Airborne fish blown up by a bomb fish.</summary>
-    public int Destroyed { get; set; }
 
     /// <summary>The shark that took the hook, or null.</summary>
     public string BittenBy { get; set; }
@@ -42,4 +40,24 @@ public class FishingSessionState
 
     /// <summary>Shot fish that an eel had shocked: fish id → count.</summary>
     public Dictionary<string, int> ShockedFish { get; } = new Dictionary<string, int>();
+
+    /// <summary>Direct hits, piercing and blasts all use the same rewards and jellyfish penalties.</summary>
+    public int RecordKill(FishType type, bool shocked)
+    {
+        var value = shocked ? type.Value / 2 : type.Value;
+        Shot++;
+        Earnings += value;
+        Add(ShotFish, type.Id);
+        if (shocked)
+        {
+            Add(ShockedFish, type.Id);
+        }
+        return value;
+    }
+
+    private static void Add(Dictionary<string, int> counts, string id)
+    {
+        counts.TryGetValue(id, out var count);
+        counts[id] = count + 1;
+    }
 }

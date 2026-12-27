@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary>Client-only visual assets for a course identified by the server configuration.</summary>
+/// <summary>Visual assets for a course in the school configuration.</summary>
 [Serializable]
 public class SchoolSkin
 {

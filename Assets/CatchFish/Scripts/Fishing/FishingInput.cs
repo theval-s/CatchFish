@@ -2,15 +2,16 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Using InputSystem and Actions to control the game, basic stuff
-/// </summary>
+/// <summary>Shared fishing actions, plus independent steering and drilling pointers during a dive.</summary>
 public class FishingInput
 {
     private readonly InputActionMap _map;
     private readonly InputAction _steer;
     private readonly InputAction _aim;
     private readonly InputAction _press;
+    private int _steerFinger;
+    private int _drillFinger;
+    private bool _buttonPress;
 
     public FishingInput()
     {
@@ -37,8 +38,75 @@ public class FishingInput
     public bool PressedThisFrame => _press.WasPressedThisFrame();
 
     public Vector2 PointerScreenPosition => _aim.ReadValue<Vector2>();
-    
-    // TODO: figure out double tap/double click if we might use it for consumables?
+
+    public bool DrillHeld { get; private set; }
+
+    private static bool IsTouching(Touchscreen screen, int id)
+    {
+        if (id == 0) return false;
+        foreach (var touch in screen.touches)
+        {
+            if (touch.touchId.ReadValue() == id && touch.press.isPressed) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Assign a touch when it starts. Lifting either finger never transfers control to the other.</summary>
+    public bool ReadHookInput(DrillButton button, out Vector2 position)
+    {
+        var mouse = Mouse.current;
+        DrillHeld = mouse != null && (mouse.rightButton.isPressed || mouse.rightButton.wasPressedThisFrame);
+        position = PointerScreenPosition;
+        var screen = Touchscreen.current;
+        if (screen != null)
+        {
+            // A release and a new touch can arrive in the same frame. Free the old
+            // role first, or a fresh steering drag can accidentally spend fuel.
+            if (!IsTouching(screen, _steerFinger)) _steerFinger = 0;
+            if (!IsTouching(screen, _drillFinger)) _drillFinger = 0;
+            var steering = false;
+            var drilling = false;
+            foreach (var touch in screen.touches)
+            {
+                if (!touch.press.isPressed && !touch.press.wasPressedThisFrame) continue;
+
+                var id = touch.touchId.ReadValue();
+                if (id == 0) continue;
+                var point = touch.position.ReadValue();
+                if (id != _drillFinger && id != _steerFinger)
+                {
+                    if (button.Visible && _drillFinger == 0 &&
+                        (_steerFinger != 0 || button.Contains(touch.startPosition.ReadValue())))
+                    {
+                        _drillFinger = id;
+                    }
+                    else if (_steerFinger == 0)
+                    {
+                        _steerFinger = id;
+                    }
+                }
+
+                if (id == _steerFinger)
+                {
+                    position = point;
+                    steering = true;
+                }
+                if (id == _drillFinger) drilling = true;
+            }
+
+            DrillHeld |= drilling;
+            if (steering || drilling) return steering;
+        }
+
+        if (PressedThisFrame) _buttonPress = button.Contains(position);
+        if (_buttonPress)
+        {
+            DrillHeld |= IsPressing || PressedThisFrame;
+            _buttonPress = IsPressing;
+            return false;
+        }
+        return IsPressing;
+    }
 
     public void Enable() => _map.Enable();
 

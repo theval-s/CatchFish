@@ -2,8 +2,7 @@ using System;
 using System.Threading.Tasks;
 
 /// <summary>
-/// The player's nickname: checks a new one for the UI and asks the backend to change it.
-/// <see cref="Validate"/> repeats the server's rule (GameRules::SetNickname), so keep the two the same.
+/// Validates nickname changes for both the profile dialog and the local save.
 /// </summary>
 public class NicknameService : IDisposable
 {
@@ -28,7 +27,7 @@ public class NicknameService : IDisposable
 
     public void Dispose() => _profile.StateChanged -= OnStateChanged;
 
-    /// <summary>Why the server would refuse this nickname, or null if it's fine. Spaces around it don't count.</summary>
+    /// <summary>Validation message, or null if valid. Spaces around the nickname don't count.</summary>
     public static string Validate(string nickname)
     {
         var trimmed = (nickname ?? "").Trim(' ');

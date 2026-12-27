@@ -1,12 +1,14 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
-/// <summary>JSON settings shared by everything that talks to the backend: camelCase like the server docs.</summary>
+/// <summary>Shared JSON format for bundled content, local saves and legacy HTTP messages.</summary>
 public static class Json
 {
     private static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
     {
-        // Dictionary keys are ids ("f1", "lineLength"), keep them as they are.
+        // Replace starter equipment collections instead of appending to them on every load.
+        ObjectCreationHandling = ObjectCreationHandling.Replace,
+        // Dictionary keys are ids; keep them as they are.
         ContractResolver = new DefaultContractResolver
         {
             NamingStrategy = new CamelCaseNamingStrategy { ProcessDictionaryKeys = false },

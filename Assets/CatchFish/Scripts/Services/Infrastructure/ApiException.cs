@@ -1,6 +1,6 @@
 using System;
 
-/// <summary>The server refused a request or couldn't be reached. <see cref="Code"/> is the error code from Server/README.md.</summary>
+/// <summary>A rejected game action or a failure to load or save the profile.</summary>
 public class ApiException : Exception
 {
     /// <summary>The server couldn't be reached at all.</summary>
@@ -9,7 +9,7 @@ public class ApiException : Exception
     /// <summary>The server doesn't know this device's guest (see <see cref="IApiClient.SignInAsync"/>).</summary>
     public const string AccountNotFound = "account_not_found";
 
-    /// <summary>The server turned this feature off in its config.</summary>
+    /// <summary>This feature is unavailable in the current game configuration.</summary>
     public const string FeatureOff = "feature_off";
 
     public ApiException(string code, string message)
@@ -21,6 +21,6 @@ public class ApiException : Exception
 
     public string Code { get; }
 
-    /// <summary>The server's message without the code.</summary>
+    /// <summary>Message without the code.</summary>
     public string Detail { get; }
 }

@@ -8,15 +8,11 @@ using System.Threading.Tasks;
 public class FishingService
 {
     private readonly IApiClient _api;
-    private readonly UpgradeService _upgrades;
-    private readonly EnergyService _energy;
     private readonly ProfileSyncService _profile;
 
-    public FishingService(IApiClient api, UpgradeService upgrades, EnergyService energy, ProfileSyncService profile)
+    public FishingService(IApiClient api, ProfileSyncService profile)
     {
         _api = api;
-        _upgrades = upgrades;
-        _energy = energy;
         _profile = profile;
     }
 
@@ -31,20 +27,21 @@ public class FishingService
     /// <summary>The backend records the run first, so it can check the results later.</summary>
     public async Task<bool> TryStartRunAsync()
     {
-        if (!_energy.CanStartRun || !await _profile.TryApplyAsync(_api.StartRunAsync()))
+        if (!await _profile.TryApplyAsync(_api.StartRunAsync()))
         {
             return false;
         }
 
-        _energy.NotifyChanged();
-
+        var gear = _profile.State.Equipment;
+        var depth = gear.Get(EquipmentSlots.Line).Value;
         Session = new FishingSessionState
         {
             IsFirstRun = IsFirstRun,
-            MaxDepth = _upgrades.Value(GearIds.LineLength),
-            Durability = (int)_upgrades.Value(GearIds.LineDurability),
-            Capacity = (int)_upgrades.Value(GearIds.HookCapacity),
-            ReelSpeed = _upgrades.Value(GearIds.ReelSpeed),
+            MaxDepth = depth,
+            Gun = gear.Get(EquipmentSlots.Gun),
+            Rod = gear.Get(EquipmentSlots.Rod),
+            Spring = gear.Get(EquipmentSlots.Spring),
+            Tools = new HookTools(gear.Get(EquipmentSlots.Drill), gear.Get(EquipmentSlots.Fan)),
         };
         return true;
     }

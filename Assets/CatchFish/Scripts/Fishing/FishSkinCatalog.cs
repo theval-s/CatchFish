@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>How a fish looks. Stays on the client: the server config only knows the fish id.</summary>
+/// <summary>Sprite and hook attachment for a species in the fish configuration.</summary>
 [Serializable]
 public class FishSkin
 {
@@ -14,12 +14,15 @@ public class FishSkin
     public Color color = Color.white;
 
     [Header("Hook attachment")]
+    [Tooltip("Bounds of the swimming body's contact ellipse, normalized to the unflipped sprite canvas.")]
+    [SerializeField] private Rect body = new Rect(0.12f, 0.25f, 0.78f, 0.5f);
     [Tooltip("Mouth point on the unflipped sprite canvas: (0, 0) is bottom-left, (1, 1) is top-right.")]
     [SerializeField] private Vector2 mouthPosition = new Vector2(0.9f, 0.5f);
     [Tooltip("Z rotation in degrees that makes the unflipped art head-up. Use 90 for right-facing fish, " +
              "or 0 for an already-upright creature like the jelly.")]
     [SerializeField] private float headUpAngle = 90f;
 
+    public Rect Body => body;
     public Vector2 MouthPosition => mouthPosition;
     public float HeadUpAngle => headUpAngle;
 }

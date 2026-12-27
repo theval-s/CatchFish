@@ -3,9 +3,8 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>
-/// Holds the player's <see cref="GameState"/> as the backend last sent it. Domain services send an
-/// action through <see cref="IApiClient"/> and pass it to <see cref="TryApplyAsync"/>; nothing on the
-/// client changes the state itself, and there's nothing to save: the backend saves every change.
+/// Publishes committed profile snapshots. Domain services pass each <see cref="IApiClient"/>
+/// action through <see cref="TryApplyAsync"/> so a failed save leaves the displayed state intact.
 /// </summary>
 public class ProfileSyncService
 {
@@ -26,7 +25,7 @@ public class ProfileSyncService
         State = await _api.LoadProfileAsync();
     }
 
-    /// <summary>Fetches the profile again, for changes the server makes over time (the school).</summary>
+    /// <summary>Refreshes changes the backend makes over time (the school).</summary>
     public Task<bool> TryRefreshAsync() => TryApplyAsync(_api.LoadProfileAsync());
 
     /// <summary>
@@ -41,12 +40,11 @@ public class ProfileSyncService
         }
         catch (ApiException e) when (e.Code == ApiException.FeatureOff)
         {
-            Debug.LogWarning($"Feature disabled on server: {e.Detail}");
+            Debug.LogWarning($"Feature disabled: {e.Detail}");
             return false;
         }
         catch (ApiException e)
         {
-            // TODO: tell the player when the server can't be reached
             Debug.LogWarning($"Backend: {e.Message}");
             return false;
         }

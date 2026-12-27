@@ -1,7 +1,9 @@
 using System;
 using UnityEngine;
 
-/// <summary>Reusable client-only movement, formation and armor tuning.</summary>
+public enum FishWeight { Medium, Light, Heavy }
+
+/// <summary>Reusable client-only movement, formation and airborne tuning.</summary>
 [Serializable]
 public class FishBehaviorSettings
 {
@@ -28,6 +30,8 @@ public class FishBehaviorSettings
     [Min(0f)] [SerializeField] private float schoolSpacing = 0.2f;
     [Min(0f)] [SerializeField] private float schoolGap = 1.2f;
     [Header("Airborne")]
+    [Tooltip("Controls launch height, time to peak and lift from a surviving hit.")]
+    [SerializeField] private FishWeight weight;
     [Min(1)] [SerializeField] private int airborneHits = 1;
 
     public FishSwimPattern Pattern => pattern;
@@ -47,5 +51,8 @@ public class FishBehaviorSettings
     public float SchoolVerticalOffset => Math.Max(0f, schoolVerticalOffset);
     public float SchoolSpacing => Math.Max(0f, schoolSpacing);
     public float SchoolGap => Math.Max(0f, schoolGap);
+    public float LaunchHeightFactor => weight == FishWeight.Light ? 1.3f : weight == FishWeight.Heavy ? 0.75f : 1f;
+    // Relative to the medium fish's 3.2 seconds at full separation.
+    public float RiseTimeFactor => weight == FishWeight.Light ? 5.2f / 3.2f : weight == FishWeight.Heavy ? 1.8f / 3.2f : 1f;
     public int AirborneHits => Math.Max(1, airborneHits);
 }

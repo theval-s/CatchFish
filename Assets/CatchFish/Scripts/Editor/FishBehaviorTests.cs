@@ -222,7 +222,6 @@ public class FishBehaviorTests
         foreach (var id in new[] { "f1", "f2", "f5", "f7" })
         {
             Assert.That(catalog.Get(id).Pattern, Is.EqualTo(FishSwimPattern.Cruise), id);
-            Assert.That(catalog.Get(id).AirborneHits, Is.EqualTo(1), id);
         }
         Assert.That(catalog.Get("f3").School, Is.True);
         Assert.That(catalog.Get("f4").Pattern, Is.EqualTo(FishSwimPattern.TimedBurst));
@@ -230,8 +229,39 @@ public class FishBehaviorTests
         Assert.That(catalog.Get("f8").WaveAmplitude, Is.EqualTo(0.45f));
         Assert.That(catalog.Get("f9").Pattern, Is.EqualTo(FishSwimPattern.Inflation));
         Assert.That(catalog.Get("f10").Pattern, Is.EqualTo(FishSwimPattern.HookLunge));
-        Assert.That(catalog.Get("f11").AirborneHits, Is.EqualTo(3));
+        Assert.That(catalog.Get("f11").AirborneHits, Is.EqualTo(16));
         Assert.That(catalog.Get("f12").SpeedMultiplier, Is.EqualTo(3.5f));
+        Assert.That(catalog.Get("f13").AirborneHits, Is.EqualTo(1), "Bomb Fish detonate on the first hit.");
+    }
+
+    [Test]
+    [Category("Unity")]
+    public void HookContactFollowsTheBendAndSweepsPastFishWithoutCatchingNeighbors()
+    {
+        var hook = new GameObject("Contact test").AddComponent<Hook>();
+        var skin = AssetDatabase.LoadAssetAtPath<FishSkinCatalog>("Assets/CatchFish/Settings/FishSkinCatalog.asset").Get("f1");
+        var fish = NewFish(new FishType { Size = 0.6f, MaxDepth = 100f, SwimSpeed = 1f }, skin, 1f, null);
+        try
+        {
+            hook.SetDepth(10f);
+            fish.transform.position = new Vector2(0.65f, -10f);
+            Assert.That(hook.IsTouching(fish), Is.False);
+            fish.transform.position = new Vector2(0.35f, -10f);
+            Assert.That(hook.IsTouching(fish), Is.True);
+            fish.transform.position = new Vector2(0f, -10f);
+            Assert.That(fish.TouchesHook(new Vector2(0f, -11f), Vector2.down * 2f, 0.14f), Is.True);
+            Assert.That(fish.TouchesHook(new Vector2(0.65f, -9f), Vector2.up * 2f, 0.14f), Is.False);
+
+            fish.transform.position = new Vector2(3.4f, -10f);
+            fish.Swim(0.25f, Vector2.zero, false);
+            Assert.That(fish.Position.x, Is.Negative);
+            Assert.That(hook.IsTouching(fish), Is.False, "Wrapping must not sweep through the center.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+            Object.DestroyImmediate(hook.gameObject);
+        }
     }
 
     [Test]
@@ -448,6 +478,349 @@ public class FishBehaviorTests
             Object.DestroyImmediate(hook);
             Object.DestroyImmediate(sprite);
             Object.DestroyImmediate(texture);
+        }
+    }
+
+    [TestCase("f1")]
+    [TestCase("f3")]
+    public void CommonFishBounceOnTheFirstPistolHitAndDieOnTheSecond(string id)
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<FishBehaviorCatalog>("Assets/CatchFish/Settings/FishBehaviorCatalog.asset");
+        var fish = NewFish(new FishType { Id = id, Size = 0.6f, MaxDepth = 100f }, new FishSkin(), 1f, catalog.Get(id));
+        try
+        {
+            var pistol = EquipmentCatalog.Starter(EquipmentSlots.Gun);
+            fish.Launch(Vector2.up, Vector2.down, -5f);
+            Assert.That(fish.TryShoot(pistol.Damage), Is.False);
+            Assert.That(fish.VerticalSpeed, Is.Positive);
+            Assert.That(fish.HitsLeft, Is.EqualTo(1));
+            Assert.That(fish.TryShoot(pistol.Damage), Is.True);
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+        }
+    }
+
+    [TestCase("f4", 1.3f, 5.2f, 8.5f)]
+    [TestCase("f2", 1f, 3.2f, 6.5f)]
+    [TestCase("f11", 0.75f, 1.8f, 4.5f)]
+    public void LargeCatchStaggersPeaksAndSplashesAndLateHitReversesFall(string id, float factor,
+        float expectedPeak, float expectedSplash)
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<FishBehaviorCatalog>("Assets/CatchFish/Settings/FishBehaviorCatalog.asset");
+        var fish = NewFish(new FishType { Id = id, Size = 0.6f, MaxDepth = 100f }, new FishSkin(), 1f, catalog.Get(id));
+        try
+        {
+            const float launchHeight = 8.5f;
+            fish.transform.position = Vector3.up * 2.5f;
+            fish.LaunchToLane(0f, launchHeight, -2.6f * 0.64f, 1f);
+            var toApex = 2f * launchHeight * factor / fish.VerticalSpeed;
+            Assert.That(toApex, Is.EqualTo(expectedPeak).Within(0.01f));
+            Invoke(fish, "Fly", toApex);
+            Assert.That(fish.Position.y, Is.EqualTo(2.5f + launchHeight * factor).Within(0.001f));
+            Assert.That(fish.VerticalSpeed, Is.Zero.Within(0.001f));
+            Invoke(fish, "Fly", 2.3f);
+            Assert.That(fish.VerticalSpeed, Is.EqualTo(-5.6f).Within(0.001f));
+            var remaining = (fish.Position.y - 0.05f) / 5.6f;
+            Assert.That(toApex + 2.3f + remaining, Is.EqualTo(expectedSplash).Within(0.3f));
+            Invoke(fish, "Fly", remaining);
+            Assert.That(fish.HasFallenIntoWater, Is.False);
+            Assert.That(fish.TryShoot(), Is.False);
+            Assert.That(fish.VerticalSpeed, Is.Positive);
+            var bounceSeconds = 2f * fish.VerticalSpeed / 2.6f;
+            Invoke(fish, "Fly", bounceSeconds / 2f);
+            Assert.That(fish.Position.y, Is.GreaterThan(0.4f));
+            Invoke(fish, "Fly", bounceSeconds / 2f);
+            Assert.That(fish.Position.y, Is.EqualTo(0.05f).Within(0.005f));
+            Invoke(fish, "Fly", 0.1f);
+            Assert.That(fish.HasFallenIntoWater, Is.True);
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+        }
+    }
+
+    [TestCase(0f)]
+    [TestCase(10f)]
+    public void RapidHitsCapTheBonusWithoutSlowingTheThrow(float initialSpeed)
+    {
+        var settings = new FishBehaviorSettings();
+        Set(settings, "airborneHits", 8);
+        var fish = NewFish(new FishType { Size = 1f, MaxDepth = 100f }, new FishSkin(), 1f, settings);
+        try
+        {
+            fish.Launch(Vector2.up, Vector2.up * initialSpeed, -5f);
+            Assert.That(fish.TryShoot(), Is.False);
+            Assert.That(fish.VerticalSpeed, Is.GreaterThan(initialSpeed));
+            for (var hit = 0; hit < 6; hit++)
+            {
+                Assert.That(fish.TryShoot(), Is.False);
+            }
+
+            var capped = fish.VerticalSpeed;
+            Assert.That(capped * capped, Is.EqualTo(initialSpeed * initialSpeed + 16f).Within(0.001f));
+            Assert.That(fish.TryShoot(), Is.True);
+            Assert.That(fish.VerticalSpeed, Is.EqualTo(capped), "A lethal hit should use the shot exit animation.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+        }
+    }
+
+    [Test]
+    public void FishInTractorBeamStillTakesDamageWithoutMovingOutOfTheBeam()
+    {
+        var settings = new FishBehaviorSettings();
+        Set(settings, "airborneHits", 4);
+        var fish = NewFish(new FishType { Size = 0.9f, MaxDepth = 100f }, new FishSkin(), 1f, settings);
+        try
+        {
+            var start = new Vector2(1f, 14f);
+            fish.Launch(start, new Vector2(2f, 7f), -5f);
+            fish.BeginTractorPull();
+            Assert.That(fish.TryShoot(3), Is.False);
+            Assert.That(fish.HitsLeft, Is.EqualTo(1));
+            Invoke(fish, "Fly", 0.2f);
+            Assert.That(fish.Position, Is.EqualTo(start));
+            Assert.That(fish.VerticalSpeed, Is.Zero);
+            Assert.That(fish.TryShoot(3), Is.True);
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+        }
+    }
+
+    [TestCase("standard", 1f)]
+    [TestCase("mattress", 1.3f)]
+    [TestCase("uaz", 1.7f)]
+    public void SpringMultipliesApexHeightAndFishFanOutBeforeTheApex(string spring, float multiplier)
+    {
+        var settings = new FishBehaviorSettings();
+        Set(settings, "airborneHits", 2);
+        var fish = NewFish(new FishType { Size = 0.6f, MaxDepth = 100f }, new FishSkin(), 1f, settings);
+        try
+        {
+            const float launchHeight = 8.5f;
+            const float gravity = -2.6f;
+            fish.transform.position = new Vector3(1f, 3f, 0f);
+            fish.LaunchToLane(-2f, launchHeight * EquipmentCatalog.Find(spring).Value, gravity, 1f);
+            var speed = fish.VerticalSpeed;
+            Assert.That(fish.Position.x, Is.EqualTo(1f));
+            Invoke(fish, "Fly", 1f);
+            Assert.That(fish.Position.x, Is.InRange(-2f, -1f));
+            Invoke(fish, "Fly", speed / -gravity - 1f);
+            Assert.That(fish.Position.y, Is.EqualTo(3f + launchHeight * multiplier).Within(0.001f));
+            Assert.That(fish.TryShoot(), Is.False);
+            Assert.That(fish.VerticalSpeed, Is.EqualTo(Mathf.Sqrt(3.25f)).Within(0.001f),
+                "Springs only affect the initial throw.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(fish.gameObject);
+        }
+    }
+
+    [TestCase(0.5625f, 3, 1f)]
+    [TestCase(0.45f, 10, 1.7f)]
+    public void FixedZoomKeepsTheWholeSplitPlayableUntilSplashdown(float aspect, int count, float spring)
+    {
+        var root = new GameObject("Camera test");
+        root.SetActive(false);
+        var rig = new GameObject("Camera");
+        rig.transform.SetParent(root.transform);
+        var camera = rig.AddComponent<Camera>();
+        camera.orthographic = true;
+        camera.orthographicSize = 6f;
+        camera.aspect = aspect;
+        var follow = rig.AddComponent<CameraFollow>();
+        follow.MinimumHalfWidth = 3.25f;
+        Invoke(follow, "Awake");
+        var controller = root.AddComponent<FishingController>();
+        Set(controller, "_camera", camera);
+        Set(controller, "cameraFollow", follow);
+        var fish = (System.Collections.Generic.List<Fish>)typeof(FishingController)
+            .GetField("_airborne", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(controller);
+        try
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var settings = new FishBehaviorSettings();
+                Set(settings, "weight", i == 0 ? FishWeight.Light : FishWeight.Heavy);
+                var member = NewFish(new FishType { Size = 0.6f, MaxDepth = 100f }, new FishSkin(), 1f, settings);
+                member.transform.position = Vector2.up * 2.5f;
+                member.LaunchToLane(0f, 8.5f * spring, -2.6f * 0.64f, i == 0 ? 1.2f : 0.8f);
+                member.transform.SetParent(root.transform);
+                fish.Add(member);
+            }
+            Invoke(follow, "LateUpdate");
+            var size = camera.orthographicSize;
+            Assert.That(size, Is.EqualTo(Mathf.Max(6f, 3.25f / aspect)).Within(0.001f));
+            rig.transform.position = Vector3.up * 3.5f;
+            for (var frame = 0; frame < 420; frame++)
+            {
+                foreach (var member in fish)
+                {
+                    Invoke(member, "Fly", 1f / 60f);
+                }
+                Invoke(controller, "FrameCatch");
+                Assert.That(camera.orthographicSize, Is.EqualTo(size));
+                // Edit mode has no reliable deltaTime. Simulate a damped follow.
+                rig.transform.position = Vector3.up * Mathf.Lerp(rig.transform.position.y, follow.TargetY, 0.1f);
+                foreach (var member in fish)
+                {
+                    var offset = member.Position.y - rig.transform.position.y;
+                    Assert.That(Mathf.Abs(offset) + member.Radius, Is.LessThan(size));
+                }
+                if (fish[1].HasFallenIntoWater)
+                {
+                    break;
+                }
+            }
+            Assert.That(fish[1].HasFallenIntoWater, Is.True);
+            Assert.That(fish[1].Position.y, Is.LessThan(0.1f));
+            Assert.That(fish[0].VerticalSpeed, Is.Positive);
+            Assert.That(fish[0].FlightAltitude, Is.GreaterThan(2f * size));
+            Assert.That(fish[0].Position.y, Is.LessThan(fish[0].FlightAltitude));
+            Invoke(follow, "LateUpdate");
+            Assert.That(camera.orthographicSize, Is.EqualTo(size));
+            fish[0].BeginTractorPull();
+            var pulled = new Vector2(1f, 14f);
+            fish[0].transform.position = pulled;
+            rig.transform.position = Vector3.up * 9f;
+            Invoke(controller, "FrameCatch");
+            Assert.That(follow.TargetY + size, Is.GreaterThan(pulled.y));
+            Invoke(fish[0], "Fly", 0.2f);
+            Assert.That(fish[0].Position, Is.EqualTo(pulled));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void HighTargetsRemainSeparatedWhenTheWaterAndAWholeThrowShareOneScreen()
+    {
+        var root = new GameObject("High targets");
+        root.SetActive(false);
+        try
+        {
+            var camera = root.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 6f;
+            camera.transform.position = Vector3.up * 3f;
+            var controller = root.AddComponent<FishingController>();
+            Set(controller, "_camera", camera);
+            Set(controller, "cameraFollow", root.AddComponent<CameraFollow>());
+            var fish = (System.Collections.Generic.List<Fish>)typeof(FishingController)
+                .GetField("_airborne", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(controller);
+            foreach (var altitude in new[] { 0.1f, 15f, 19f, 23f })
+            {
+                var member = NewFish(new FishType { Size = 0.6f, MaxDepth = 100f }, new FishSkin(), 1f, null);
+                member.Launch(Vector2.up * altitude, Vector2.zero, -2.6f);
+                member.transform.SetParent(root.transform, true);
+                fish.Add(member);
+            }
+            Invoke(controller, "FrameCatch");
+            Assert.That(fish[0].Position.y, Is.EqualTo(0.1f).Within(0.001f));
+            Assert.That(fish[2].Position.y - fish[1].Position.y, Is.GreaterThan(0.8f));
+            Assert.That(fish[3].Position.y - fish[2].Position.y, Is.GreaterThan(0.8f));
+            Assert.That(fish[3].Position.y, Is.LessThan(8f));
+            Assert.That(fish[3].FlightAltitude, Is.EqualTo(23f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
+    public void OneLongStepAcrossApexAndTerminalSpeedMatchesSixtyFps()
+    {
+        var type = new FishType { Size = 0.6f, MaxDepth = 100f };
+        var coarse = NewFish(type, new FishSkin(), 1f, null);
+        var fine = NewFish(type, new FishSkin(), 1f, null);
+        try
+        {
+            foreach (var fish in new[] { coarse, fine })
+            {
+                fish.transform.position = Vector2.up * 2.5f;
+                fish.LaunchToLane(2f, 8.5f, -2.6f * 0.64f, 1f);
+            }
+            Invoke(coarse, "Fly", 6f);
+            for (var i = 0; i < 360; i++)
+            {
+                Invoke(fine, "Fly", 1f / 60f);
+            }
+            Assert.That(coarse.VerticalSpeed, Is.EqualTo(-5.6f).Within(0.001f));
+            Assert.That(fine.VerticalSpeed, Is.EqualTo(coarse.VerticalSpeed).Within(0.001f));
+            Assert.That(Vector2.Distance(fine.Position, coarse.Position), Is.LessThan(0.001f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(coarse.gameObject);
+            Object.DestroyImmediate(fine.gameObject);
+        }
+    }
+
+    [TestCase(4, 1f, 0.15f)]
+    [TestCase(32, 1.25f, 0.2f)]
+    public void OneThrowKeepsFishInBoundsAndGivesLargerCatchesMoreTime(int count, float timeScale, float variation)
+    {
+        var root = new GameObject("Throw test");
+        root.SetActive(false);
+        var randomState = UnityEngine.Random.state;
+        var hook = root.AddComponent<Hook>();
+        try
+        {
+            var controller = root.AddComponent<FishingController>();
+            Set(controller, "hook", hook);
+            Set(controller, "_fishGravity", -2.6f);
+            var session = new FishingSessionState { Spring = EquipmentCatalog.Find("uaz") };
+            typeof(FishingController).GetProperty("Session").SetValue(controller, session);
+            for (var i = 0; i < count; i++)
+            {
+                var fish = NewFish(new FishType { Size = 1f, MaxDepth = 100f }, new FishSkin(), 1f, null);
+                hook.TryCatch(fish);
+            }
+
+            Invoke(controller, "LaunchCatch");
+            var left = 0f;
+            var right = 0f;
+            var slowest = float.PositiveInfinity;
+            var fastest = 0f;
+            foreach (var fish in hook.Caught)
+            {
+                Assert.That(fish.State, Is.EqualTo(FishState.Airborne));
+                Assert.That(fish.transform.parent, Is.Null);
+                slowest = Mathf.Min(slowest, fish.VerticalSpeed);
+                fastest = Mathf.Max(fastest, fish.VerticalSpeed);
+                var startSpeed = fish.VerticalSpeed;
+                Invoke(fish, "Fly", 2f);
+                var timeToPeak = 2f * startSpeed / (startSpeed - fish.VerticalSpeed);
+                var nominal = Mathf.Sqrt(2f * 8.5f * 1.7f / 2.6f) * timeScale;
+                Assert.That(timeToPeak, Is.InRange(nominal * Mathf.Sqrt(1f - variation),
+                    nominal * Mathf.Sqrt(1f + variation)));
+                Assert.That(Mathf.Abs(fish.Position.x) + fish.Radius, Is.LessThanOrEqualTo(3f));
+                left = Mathf.Min(left, fish.Position.x);
+                right = Mathf.Max(right, fish.Position.x);
+            }
+            Assert.That(left, Is.LessThan(-2f));
+            Assert.That(right, Is.GreaterThan(2f));
+            Assert.That(fastest, Is.GreaterThan(slowest));
+        }
+        finally
+        {
+            UnityEngine.Random.state = randomState;
+            foreach (var fish in hook.Caught)
+            {
+                Object.DestroyImmediate(fish.gameObject);
+            }
+            Object.DestroyImmediate(root);
         }
     }
 

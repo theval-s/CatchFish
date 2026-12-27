@@ -105,7 +105,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47263b6f9475948708c706957fafa51e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
-  hookedSmoothTime: 0.35
+  hookedSmoothTime: 0.18
   restingTilt: 10
   swayAngle: 5
   swayFrequency: {x: 0.4, y: 0.7}

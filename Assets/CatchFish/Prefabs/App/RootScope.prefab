@@ -247,7 +247,6 @@ MonoBehaviour:
   autoRun: 1
   autoInjectGameObjects: []
   loadingScreen: {fileID: 3363255413411128331}
-  serverUrl: https://fish.thevals.ru:1337
   targetFrameRate: 120
 --- !u!1 &3497785987595190073
 GameObject:
@@ -883,7 +882,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Can't reach the server.
+  m_text: Could not open your local save.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

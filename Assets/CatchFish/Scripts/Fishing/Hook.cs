@@ -8,12 +8,10 @@ using UnityEngine;
 public class Hook : MonoBehaviour
 {
     [SerializeField] private float sideSpeed = 14f;
-    [SerializeField] private float hitRadius = 0.3f;
-    [SerializeField] private float catchRadius = 0.55f;
-
     [Header("Catch attachment")]
-    [Tooltip("Hook-local point where caught fish hold on by their mouths; match the tip of HookVisual.")]
-    [SerializeField] private Vector2 catchPoint = new Vector2(0f, -0.18f);
+    [Tooltip("Center of the curved metal bend in HookVisual, in hook-local units.")]
+    [SerializeField] private Vector2 bendCenter = new Vector2(0.01f, -0.08f);
+    [Min(0.01f)] [SerializeField] private float bendRadius = 0.14f;
 
     [Header("Line")]
     [Tooltip("The rod tip the line hangs from, in world space: match it to the rod in Surface.prefab.")]
@@ -24,6 +22,7 @@ public class Hook : MonoBehaviour
     [SerializeField] private float lineWidth = 0.032f;
 
     private readonly List<Fish> _caught = new List<Fish>();
+    private Vector2 _step;
     private LineRenderer _line;
     private HookWake _wake;
     private Vector3 _previousPosition;
@@ -37,12 +36,11 @@ public class Hook : MonoBehaviour
     private Quaternion _initialHookTilt;
 
     public IReadOnlyList<Fish> Caught => _caught;
-    public int Capacity { get; private set; }
-    public int HitsLeft { get; private set; }
-    public bool IsFull => _caught.Count >= Capacity;
+    private float _steeringSpeed;
     public float Depth => -transform.position.y;
     public Transform LineAnchor { get; set; }
     private Vector3 LineStartWorld => LineAnchor != null ? LineAnchor.position : (Vector3)lineStart;
+    public Vector3 FanPosition => Vector3.MoveTowards(transform.TransformPoint(lineEye), LineStartWorld, 0.68f);
 
     // The hook's look is the HookVisual.prefab child in the scene; only the line is drawn here.
     private void Awake()
@@ -117,12 +115,12 @@ public class Hook : MonoBehaviour
         transform.position = anchor + swing * _verticalHangingOffset - transform.TransformVector(lineEye);
     }
 
-    public void ResetForRun(int hits, int capacity)
+    public void ResetForRun(float steeringMultiplier)
     {
         _caught.Clear();
-        HitsLeft = hits;
-        Capacity = capacity;
+        _steeringSpeed = sideSpeed * steeringMultiplier;
         _targetX = 0f;
+        _step = Vector2.zero;
         _swaying = false;
         transform.position = Vector3.zero;
         transform.localRotation = Quaternion.identity;
@@ -133,47 +131,42 @@ public class Hook : MonoBehaviour
 
     public void SetTargetX(float x, float halfWidth) => _targetX = Mathf.Clamp(x, -halfWidth, halfWidth);
 
-    public void Move(float verticalSpeed)
+    public void Move(float verticalSpeed, float maxDepth, float seconds)
     {
         var position = transform.position;
-        position.x = Mathf.MoveTowards(position.x, _targetX, sideSpeed * Time.deltaTime);
-        position.y += verticalSpeed * Time.deltaTime;
+        var start = position;
+        position.x = Mathf.MoveTowards(position.x, _targetX, _steeringSpeed * seconds);
+        position.y = Mathf.Max(-maxDepth, position.y + verticalSpeed * seconds);
+        _step = position - start;
         transform.position = position;
     }
 
     public void SetDepth(float depth)
     {
+        _step = Vector2.zero;
         var position = transform.position;
         position.y = -depth;
         transform.position = position;
     }
 
-    public bool IsHitBy(Fish fish) => IsTouching(fish, hitRadius);
-
-    public bool CanCatch(Fish fish) => IsTouching(fish, catchRadius);
-
-    /// <summary>Uses up one hit. Returns false if the line can't take any more.</summary>
-    public bool AbsorbHit()
-    {
-        HitsLeft--;
-        return HitsLeft >= 0;
-    }
+    public bool IsTouching(Fish fish) => fish.TouchesHook(transform.TransformPoint(bendCenter), _step, bendRadius);
 
     public bool TryCatch(Fish fish)
     {
-        if (IsFull || fish.State != FishState.Swimming)
+        if (fish.State != FishState.Swimming)
         {
             return false;
         }
 
+        // Spread the tails instead of moving mouths off the metal. Distribute pairs along the bend.
+        var index = _caught.Count;
+        var pair = (index + 1) / 2;
+        var angle = index == 0 ? 0f : Mathf.Lerp(12f, 60f, Mathf.Repeat(pair * 0.618034f, 1f));
+        angle *= index % 2 == 0 ? 1f : -1f;
+        var radians = angle * Mathf.Deg2Rad;
+        var offset = new Vector2(Mathf.Sin(radians), -Mathf.Cos(radians)) * (bendRadius * 0.78f);
+        fish.AttachToHook(transform, bendCenter + offset, angle);
         _caught.Add(fish);
-        fish.AttachToHook(transform, catchPoint);
         return true;
-    }
-
-    private bool IsTouching(Fish fish, float radius)
-    {
-        var reach = radius + fish.Radius;
-        return ((Vector2)transform.position - fish.Position).sqrMagnitude <= reach * reach;
     }
 }

@@ -38,7 +38,7 @@ public class HomeView : MonoBehaviour
             }
         }
 
-        // Keep support for additional home objects the server may introduce.
+        // The bundled config may include objects without a dedicated scene button.
         var item = Instantiate(itemPrefab, itemContainer);
         item.SetSkin(skins, objectId);
         return item;

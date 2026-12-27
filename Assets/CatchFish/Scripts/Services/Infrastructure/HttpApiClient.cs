@@ -52,7 +52,7 @@ public class HttpApiClient : IApiClient
         catch (ApiException e) when (e.Code == "invalid_credentials")
         {
             // Not replaced with a new guest here: if the server is just pointed at the wrong
-            // database, that would lose this player for good. The player decides (BootstrapFlow).
+            // database, that would lose this player for good.
             throw new ApiException(ApiException.AccountNotFound, "the server doesn't know this device's player");
         }
     }
@@ -94,9 +94,6 @@ public class HttpApiClient : IApiClient
     public Task<GameState> BuyGearAsync(string gearId) =>
         SendSignedInAsync<GameState>("POST", "/gear/buy", new { gearId });
 
-    public Task<GameState> BuyShopPackAsync(string packId) =>
-        SendSignedInAsync<GameState>("POST", "/shop/buy", new { packId });
-
     public Task<GameState> CompleteQuestAsync(int questId) =>
         SendSignedInAsync<GameState>("POST", "/quests/complete", new { questId });
 
@@ -107,16 +104,14 @@ public class HttpApiClient : IApiClient
 
     public Task<GameState> ClaimDailyRewardAsync() => SendSignedInAsync<GameState>("POST", "/daily/claim");
 
-    public Task<GameState> RefillEnergyAsync() => SendSignedInAsync<GameState>("POST", "/energy/refill");
-
     public Task<GameState> HireTutorAsync(string classId) =>
         SendSignedInAsync<GameState>("POST", "/school/hire", new { classId });
 
     public Task<GameState> AddStudentAsync(string classId) =>
         SendSignedInAsync<GameState>("POST", "/school/student", new { classId });
 
-    public Task<GameState> UpgradeHomeAsync(string objectId, bool useGems) =>
-        SendSignedInAsync<GameState>("POST", "/home/upgrade", new { objectId, useGems });
+    public Task<GameState> UpgradeHomeAsync(string objectId) =>
+        SendSignedInAsync<GameState>("POST", "/home/upgrade", new { objectId });
 
     public Task<GameState> LevelUpHomeAsync(string objectId) =>
         SendSignedInAsync<GameState>("POST", "/home/levelup", new { objectId });

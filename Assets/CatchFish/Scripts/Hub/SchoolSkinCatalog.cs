@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Maps course IDs from the server to local classroom artwork.</summary>
+/// <summary>Maps configured course IDs to classroom artwork.</summary>
 [CreateAssetMenu(menuName = "CatchFish/School Skin Catalog")]
 public class SchoolSkinCatalog : ScriptableObject
 {
